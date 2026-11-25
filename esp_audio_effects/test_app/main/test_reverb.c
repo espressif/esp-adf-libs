@@ -6,6 +6,8 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "unity.h"
@@ -493,4 +495,58 @@ TEST_CASE("Reverb parameter change test", "AUDIO_EFFECT")
     free(input_buf);
     free(output_buf1);
     free(output_buf2);
+}
+
+static void reverb_fill_neg_full(uint8_t *buf, int sample_count, int bits)
+{
+    for (int i = 0; i < sample_count; i++) {
+        if (bits == 16) {
+            ((int16_t *)buf)[i] = INT16_MIN;
+        } else if (bits == 32) {
+            ((int32_t *)buf)[i] = INT32_MIN;
+        } else {
+            buf[i * 3] = 0x00;
+            buf[i * 3 + 1] = 0x00;
+            buf[i * 3 + 2] = 0x80;
+        }
+    }
+}
+
+TEST_CASE("Reverb full-scale negative dry path keeps sign", "AUDIO_EFFECT")
+{
+    const int bits_list[] = {16, 24, 32};
+    const int samples = 64;
+    for (int b = 0; b < 3; b++) {
+        int bits = bits_list[b];
+        int bytes = samples * (bits / 8);
+        int32_t full = (bits == 16) ? INT16_MIN : (bits == 24) ? -8388608 : INT32_MIN;
+        esp_ae_reverb_cfg_t cfg = {
+            .sample_rate = 8000,
+            .channel = 1,
+            .bits_per_sample = bits,
+            .reverb_para = {
+                .room_size = 0.2f,
+                .damping = 0.5f,
+                .wet_level = -96.0f,
+                .dry_level = 0.0f,
+                .pre_delay_ms = 0,
+            },
+        };
+        esp_ae_reverb_handle_t handle = NULL;
+        uint8_t *in = calloc(1, bytes);
+        uint8_t *out = calloc(1, bytes);
+        TEST_ASSERT_NOT_NULL(in);
+        TEST_ASSERT_NOT_NULL(out);
+        reverb_fill_neg_full(in, samples, bits);
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_reverb_open(&cfg, &handle));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_reverb_process(handle, samples, in, out));
+        for (int i = 0; i < samples; i++) {
+            int32_t v = ae_test_read_sample(out + i * (bits / 8), bits);
+            TEST_ASSERT_TRUE(v < 0);
+            TEST_ASSERT_TRUE(v <= full / 2);
+        }
+        free(in);
+        free(out);
+        esp_ae_reverb_close(handle);
+    }
 }

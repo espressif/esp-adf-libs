@@ -63,6 +63,20 @@ extern "C" {
 typedef void *esp_ae_mixer_handle_t;
 
 /**
+ * @brief  The smallest weight accepted for `weight1` and `weight2`
+ */
+#define ESP_AE_MIXER_WEIGHT_MIN (0.0f)
+
+/**
+ * @brief  The largest weight accepted for `weight1` and `weight2`
+ *
+ *         Weights outside [ESP_AE_MIXER_WEIGHT_MIN, ESP_AE_MIXER_WEIGHT_MAX] are rejected by
+ *         esp_ae_mixer_open(). The weight is squared into an int16_t fraction, so a value
+ *         above 1.0 would overflow that fraction and invert the stream.
+ */
+#define ESP_AE_MIXER_WEIGHT_MAX (1.0f)
+
+/**
  * @brief  The stream transit mode of mixer
  */
 typedef enum {
@@ -78,11 +92,13 @@ typedef enum {
  * @brief  Structure of input stream information for the mixer
  */
 typedef struct {
-    float    weight1;       /*!< The initial weight of the audio stream.
+    float    weight1;       /*!< The initial weight of the audio stream, in
+                                 [ESP_AE_MIXER_WEIGHT_MIN, ESP_AE_MIXER_WEIGHT_MAX].
                                  The weight value maintained under stable conditions
                                  when MIXER is set to 'ESP_AE_MIXER_MODE_FADE_DOWNWARD' mode */
     float    weight2;       /*!< The weight value maintained under stable conditions
-                                 when MIXER is set to 'ESP_AE_MIXER_MODE_FADE_UPWARD' mode */
+                                 when MIXER is set to 'ESP_AE_MIXER_MODE_FADE_UPWARD' mode,
+                                 in [ESP_AE_MIXER_WEIGHT_MIN, ESP_AE_MIXER_WEIGHT_MAX] */
     uint32_t transit_time;  /*!< Time of change from weight1 to weight2 or weight2 to weight1.
                                  unit: ms */
 } esp_ae_mixer_info_t;
@@ -170,8 +186,8 @@ esp_ae_err_t esp_ae_mixer_deintlv_process(esp_ae_mixer_handle_t handle, uint32_t
                                           esp_ae_sample_t  out_samples[]);
 
 /**
- * @brief  Reset the internal processing state of a specific mixer stream to its initial weight (`weight1`)
- *         This function allows efficient reuse of the mixer stream without the overhead of reopening
+ * @brief  Reset the internal processing state of all mixer streams to their initial weight (`weight1`)
+ *         This function allows efficient reuse of the mixer without the overhead of reopening
  *         and closing when the mixer's configuration remains unchanged
  *         Typical use cases include:
  *         - Seek operations within the same audio stream

@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.4.6
+
+### Features
+
+- Added boundary cases for the fixes below: channel-convert overlap (same channel count and the same pointer still succeeds), undersized `rate_cvt` output that must leave state unchanged, EQ low cutoff and Nyquist, DRC curve-point range, per-channel howl notch state, MBC open failure clearing the handle and rejecting an empty channel buffer, mixer weight range and a null source, NaN `sonic` speed and pitch, ALC channel index out of range, full-scale negative sign for ALC, fade, reverb, delay, channel convert, and bit convert, and unaligned 24-bit buffers for bit convert, EQ, mixer, and sonic
+
+### Bug Fixes
+
+- Fixed `channel convert` accepting overlapping input and output buffers. A same-channel conversion whose two pointers are identical still returns success and leaves the samples unchanged
+- Fixed the documented size of each deinterleaved channel buffer in data weaver and channel convert. Each channel is `sample_num * bits / 8`, not that size multiplied by the channel count again
+- Fixed `rate_cvt` truncating a frame when the output buffer is shorter than the samples this call produces. The call now returns `ESP_AE_ERR_INVALID_PARAMETER` and leaves the converter state unchanged
+- Fixed `EQ` accepting a cutoff or center frequency so low that the filter coefficients quantize to zero
+- Fixed `DRC` accepting a curve point whose output level is outside [-100.0, 0.0]
+- Fixed `DRC` leaving the curve dimensions stale after the curve points or knee width change
+- Fixed `howl` channels sharing one notch-filter state
+- Fixed `howl` dropping an IMSD threshold that is set while IMSD is disabled. The value is stored and applied once IMSD is enabled
+- Fixed `MBC` requantizing the signal after every crossover stage. Bands are now summed in floating point and converted to the output bit depth once
+- Fixed `MBC` accepting an empty per-channel sample buffer, and leaving a non-NULL handle when open fails
+- Fixed `mixer` weights above 1.0. The weight is stored as an int16 fraction, so a value above 1.0 overflowed and inverted the stream. Weights must be in [0.0, 1.0]. `ESP_AE_MIXER_WEIGHT_MIN` (0.0) and `ESP_AE_MIXER_WEIGHT_MAX` (1.0) name that range. Existing callers that already pass a weight inside [0.0, 1.0] keep the same behavior and do not need to use the macros
+- `ESP_AE_DELAY_DEFAULT_MAX_MS` (1000) names the delay length already applied when `max_delay_ms` is 0. Callers that pass 0 still get a 1000 ms buffer. Callers that set `max_delay_ms` are unchanged, and no source change is required
+- Fixed `ALC`, `fade`, and `reverb` turning a full-scale negative sample positive
+- Fixed `sonic` accepting a NaN speed or pitch
+- Fixed 24-bit IIR processing so a buffer that is not 16-byte aligned produces the same samples as an aligned buffer
+
 ## v1.4.5
 
 ### Bug Fixes

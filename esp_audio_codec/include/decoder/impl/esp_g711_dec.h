@@ -33,11 +33,17 @@ extern "C" {
 /**
  * @brief  Configuration for G711-A or G711-U decoder (optional)
  *
- * @note  To support multi-channel, need set channel number to decoder
+ * @note  To support multi-channel, need set channel number to decoder. Without it the stream
+ *        is treated as mono. G.711 codes one sample at a time, so a multi-channel payload is
+ *        the channels interleaved sample by sample: byte i carries the sample of channel
+ *        (i % channel) of frame (i / channel). The output PCM is interleaved the same way, so
+ *        a payload of N bytes always decodes to N samples either way - the channel count only
+ *        decides how they are grouped and what `esp_audio_dec_info_t.channel` reports.
  *
+ * @note  Up to 8 channels are supported.
  */
 typedef struct {
-    uint8_t channel;  /*!< The channel num of audio */
+    uint8_t channel;  /*!< The channel num of audio, 1 to 8 */
 } esp_g711_dec_cfg_t;
 
 /**
@@ -107,7 +113,7 @@ esp_audio_err_t esp_g711u_dec_register(void);
  * @return
  *       - ESP_AUDIO_ERR_OK                 On success
  *       - ESP_AUDIO_ERR_MEM_LACK           Fail to allocate memory
- *       - ESP_AUDIO_ERR_INVALID_PARAMETER  Invalid parameter
+ *       - ESP_AUDIO_ERR_INVALID_PARAMETER  Invalid parameter, including a channel outside 1 to 8
  *       - ESP_AUDIO_ERR_FAIL               Fail to initial decoder
  */
 esp_audio_err_t esp_g711_dec_open(void *cfg, uint32_t cfg_sz, void **dec_handle);

@@ -61,6 +61,8 @@ typedef struct {
                                                        is true, then the decoder self-delimited must also be true.
                                                        Self delimited packet is the record of packet size. It is generally used to distinguish
                                                        the boundaries of packets in bare stream encoded data */
+    bool                          enable_plc;     /*!< Enables Packet Loss Concealment (PLC).
+                                                       Set to true to enable PLC and set to false to disable PLC */
 } esp_opus_dec_cfg_t;
 
 /**
@@ -71,16 +73,17 @@ typedef struct {
     .channel           = ESP_AUDIO_DUAL,                      \
     .frame_duration    = ESP_OPUS_DEC_FRAME_DURATION_INVALID, \
     .self_delimited    = false,                               \
+    .enable_plc        = true,                                \
 }
 
 /**
  * @brief  Default decoder operations for OPUS
  */
-#define ESP_OPUS_DEC_DEFAULT_OPS() {  \
-    .open   = esp_opus_dec_open,      \
-    .decode = esp_opus_dec_decode,    \
-    .reset  = esp_opus_dec_reset,     \
-    .close  = esp_opus_dec_close,     \
+#define ESP_OPUS_DEC_DEFAULT_OPS() { \
+    .open = esp_opus_dec_open,       \
+    .decode = esp_opus_dec_decode,   \
+    .reset = esp_opus_dec_reset,     \
+    .close = esp_opus_dec_close,     \
 }
 
 /**
@@ -117,6 +120,13 @@ esp_audio_err_t esp_opus_dec_open(void *cfg, uint32_t cfg_sz, void **dec_handle)
 /**
  * @brief  Decode OPUS encoded data
  *
+ * @note  The use of OPUS PLC requires the following processing:
+ *          1. `enable_plc = true` in esp_opus_dec_cfg_t
+ *          2. When detect packet lost set `frame_recover = ESP_AUDIO_DEC_RECOVERY_PLC` for `in_frame`,
+ *             decoder will add packet lost frame data into out_frame.
+ *             In this case, the `in_frame.buffer` and `in_frame.len` set by user is invalid.
+ *             With `enable_plc = false`, this flag returns `ESP_AUDIO_ERR_INVALID_PARAMETER`.
+ *
  * @param[in]      dec_handle  Decoder handle
  * @param[in,out]  raw         Raw data to be decoded
  * @param[in,out]  frame       Decoded PCM frame data
@@ -133,14 +143,7 @@ esp_audio_err_t esp_opus_dec_decode(void *dec_handle, esp_audio_dec_in_raw_t *ra
                                     esp_audio_dec_info_t *dec_info);
 
 /**
- * @brief  Reset of OPUS decoder to its initial state
- *
- * @note  Reset mostly do following action:
- *          - Reset internal processing state
- *          - Flushing cached input or output buffer
- *        After reset, user can reuse the handle without re-open which may time consuming
- *        Typically use cases like: Seeking in same audio stream
- *        This API is not thread-safe, avoid call it during processing
+ * @brief  Reset OPUS decoder
  *
  * @param[in]  dec_handle  Decoder handle
  *

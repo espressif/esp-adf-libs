@@ -117,7 +117,11 @@ esp_ae_err_t esp_ae_rate_cvt_get_max_out_sample_num(esp_ae_rate_cvt_handle_t han
  * @return
  *       - ESP_AE_ERR_OK                 Operation succeeded
  *       - ESP_AE_ERR_MEM_LACK           Fail to allocate memory
- *       - ESP_AE_ERR_INVALID_PARAMETER  Invalid input parameter
+ *       - ESP_AE_ERR_INVALID_PARAMETER  Invalid input parameter, including an output buffer too
+ *                                       small for the samples this call produces. The internal
+ *                                       state is left untouched in that case, so the frame can be
+ *                                       retried with a buffer sized by
+ *                                       esp_ae_rate_cvt_get_max_out_sample_num()
  */
 esp_ae_err_t esp_ae_rate_cvt_process(esp_ae_rate_cvt_handle_t handle, esp_ae_sample_t in_samples,
                                      uint32_t in_sample_num, esp_ae_sample_t out_samples,
@@ -139,7 +143,11 @@ esp_ae_err_t esp_ae_rate_cvt_process(esp_ae_rate_cvt_handle_t handle, esp_ae_sam
  * @return
  *       - ESP_AE_ERR_OK                 Operation succeeded
  *       - ESP_AE_ERR_MEM_LACK           Fail to allocate memory
- *       - ESP_AE_ERR_INVALID_PARAMETER  Invalid input parameter
+ *       - ESP_AE_ERR_INVALID_PARAMETER  Invalid input parameter, including an output buffer too
+ *                                       small for the samples this call produces. The internal
+ *                                       state is left untouched in that case, so the frame can be
+ *                                       retried with a buffer sized by
+ *                                       esp_ae_rate_cvt_get_max_out_sample_num()
  */
 esp_ae_err_t esp_ae_rate_cvt_deintlv_process(esp_ae_rate_cvt_handle_t handle, esp_ae_sample_t in_samples[],
                                              uint32_t in_sample_num, esp_ae_sample_t out_samples[],

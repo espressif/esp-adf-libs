@@ -1,5 +1,44 @@
 # Changelog
 
+## v2.7.0
+
+### Features
+
+- Added G726 encoder and decoder, registered through menuconfig
+- Added Microsoft ADPCM encoder and decoder, registered through menuconfig
+- Added OPUS decoder `enable_plc` so packet-loss concealment can be turned on or off
+
+### Bug Fixes
+
+- Fixed `LC3` decoder noise on minimum-gain frames that only contain a trailing +/-1
+- Fixed `LC3` decoder accepting a frame length that does not match the channel count
+- Fixed `ALAC` decoder accepting a magic cookie shorter than 8 bytes
+- Fixed `ALAC` decoder letting the decoded sample count exceed the frame length
+- Fixed `ALAC` encoder and decoder accepting an unsupported frame length, channel count, or bit depth
+- Fixed `ALAC` encoder accepting `frame_samples` above the supported maximum
+- Fixed `MP3` decoder reading past a packet shorter than one frame header or one frame
+- Fixed `MP3` decoder treating reserved bitrate index 15 as a supported frame
+- Fixed `AAC` decoder accepting an output bit depth other than 16-bit PCM
+- Fixed `FLAC` decoder accepting an unsupported bits per sample
+- Fixed `FLAC` decoder writing past an output buffer that is shorter than one frame; it now reports `needed_size`
+- Fixed `FLAC` decoder aborting on metadata blocks that the caller did not register
+- Fixed `Vorbis` reset leaving residue buffers and codebook decode state for the next packet
+- Fixed `Vorbis` codebook and floor unpack reading past a truncated setup header
+- Fixed `Opus` encoder accepting an unsupported sample rate, bit depth, or frame duration
+- Fixed `Opus` decoder accepting an unsupported sample rate or channel count
+- Fixed `AMR-NB` decoder reading the input when the packet length is 0
+- Fixed `AMR-NB` and `AMR-WB` decoders accepting reserved frame types
+- Fixed `AMR-NB` and `AMR-WB` encoders accepting an unsupported sample rate or bitrate mode
+- Fixed `SBC` encoder accepting a bitpool or channel mode outside the supported range
+- Fixed `SBC` encoder accepting more frames in one call than the output can hold
+- Fixed `SBC` decoder accepting an invalid channel number, and decoding a short frame instead of concealing it
+- Fixed `G.711` encoder and decoder accepting a channel count outside 1 to 8
+- Fixed `G.711` encoder frame-size math overflowing when the sample rate and frame duration are both large
+- Fixed `G.722` encoder accepting `frame_duration` 0
+- Fixed `PCM` encoder and decoder accepting an invalid sample rate, channel count, or bits per sample
+- Fixed simple decoder continuing after it fails to allocate its instance
+- Fixed a decoder returning `ESP_AUDIO_ERR_BUFF_NOT_ENOUGH` without `needed_size`; that failure is now reported as `ESP_AUDIO_ERR_FAIL`
+
 ## v2.6.2
 
 ### Break Change

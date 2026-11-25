@@ -6,6 +6,8 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "unity.h"
@@ -428,6 +430,10 @@ TEST_CASE("EQ branch test", "AUDIO_EFFECT")
     ret = esp_ae_eq_set_filter_para(eq_hd, 0, NULL);
     TEST_ASSERT_EQUAL(ret, ESP_AE_ERR_INVALID_PARAMETER);
     ESP_LOGI(TAG, "test4");
+    /* sample_rate is 100 Hz; fc must be strictly below Nyquist */
+    ret = esp_ae_eq_set_filter_para(eq_hd, 0, &para_1);
+    TEST_ASSERT_EQUAL(ret, ESP_AE_ERR_INVALID_PARAMETER);
+    para_1.fc = 40;
     ret = esp_ae_eq_set_filter_para(eq_hd, 0, &para_1);
     ret = esp_ae_eq_set_filter_para(eq_hd, 0, &para_1);
     TEST_ASSERT_EQUAL(ret, ESP_AE_ERR_OK);
@@ -445,7 +451,7 @@ TEST_CASE("EQ branch test", "AUDIO_EFFECT")
     ESP_LOGI(TAG, "test4");
     ret = esp_ae_eq_get_filter_para(eq_hd, 0, &fi_para);
     TEST_ASSERT_EQUAL(fi_para.filter_type, ESP_AE_EQ_FILTER_PEAK);
-    TEST_ASSERT_EQUAL(fi_para.fc, 50);
+    TEST_ASSERT_EQUAL(fi_para.fc, 40);
     TEST_ASSERT_EQUAL(fi_para.q, 1.0);
     TEST_ASSERT_EQUAL(fi_para.gain, -5.0);
     ESP_LOGI(TAG, "%d %d %02f %02f", fi_para.filter_type, (int)fi_para.fc, fi_para.q, fi_para.gain);
@@ -836,4 +842,167 @@ TEST_CASE("EQ interleave vs deinterleave consistency test", "AUDIO_EFFECT")
             }
         }
     }
+}
+
+static void eq_write_s24(uint8_t *p, int32_t value)
+{
+    uint32_t u = (uint32_t)value;
+    p[0] = (uint8_t)(u & 0xFF);
+    p[1] = (uint8_t)((u >> 8) & 0xFF);
+    p[2] = (uint8_t)((u >> 16) & 0xFF);
+}
+
+static void eq_fill_s24(uint8_t *buf, int sample_count)
+{
+    for (int i = 0; i < sample_count; i++) {
+        int32_t v = (int32_t)((i * 9973) % 1500000) - 750000;
+        eq_write_s24(buf + i * 3, v);
+    }
+}
+
+TEST_CASE("EQ unaligned 24-bit buffer test", "AUDIO_EFFECT")
+{
+    const int samples = 64;
+    const int channels = 2;
+    const int count = samples * channels;
+    const int bytes = count * 3;
+    esp_ae_eq_filter_para_t para = EQ_SET_FILTER_PARA(ESP_AE_EQ_FILTER_PEAK, 1000, 1.0f, 6.0f);
+    esp_ae_eq_cfg_t cfg = EQ_SET_CFG(48000, channels, 24, 1, &para);
+    uint8_t *aligned = heap_caps_aligned_calloc(16, 1, bytes, MALLOC_CAP_8BIT);
+    uint8_t *unaligned_raw = heap_caps_aligned_calloc(16, 1, bytes + 16, MALLOC_CAP_8BIT);
+    TEST_ASSERT_NOT_NULL(aligned);
+    TEST_ASSERT_NOT_NULL(unaligned_raw);
+    uint8_t *unaligned = unaligned_raw + 1;
+    eq_fill_s24(aligned, count);
+    memcpy(unaligned, aligned, bytes);
+    uint8_t *out_a = calloc(1, bytes);
+    uint8_t *out_u = calloc(1, bytes);
+    TEST_ASSERT_NOT_NULL(out_a);
+    TEST_ASSERT_NOT_NULL(out_u);
+
+    esp_ae_eq_handle_t ha = NULL;
+    esp_ae_eq_handle_t hu = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_open(&cfg, &ha));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_open(&cfg, &hu));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_process(ha, samples, aligned, out_a));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_process(hu, samples, unaligned, out_u));
+    TEST_ASSERT_EQUAL_MEMORY(out_a, out_u, bytes);
+    esp_ae_eq_close(ha);
+    esp_ae_eq_close(hu);
+
+    uint8_t *ch_raw[2];
+    uint8_t *ch_raw_u[2];
+    uint8_t *in_a[2];
+    uint8_t *in_u[2];
+    uint8_t *outc_a[2];
+    uint8_t *outc_u[2];
+    const int ch_bytes = samples * 3;
+    for (int ch = 0; ch < channels; ch++) {
+        ch_raw[ch] = heap_caps_aligned_calloc(16, 1, ch_bytes, MALLOC_CAP_8BIT);
+        ch_raw_u[ch] = heap_caps_aligned_calloc(16, 1, ch_bytes + 16, MALLOC_CAP_8BIT);
+        TEST_ASSERT_NOT_NULL(ch_raw[ch]);
+        TEST_ASSERT_NOT_NULL(ch_raw_u[ch]);
+        in_a[ch] = ch_raw[ch];
+        in_u[ch] = ch_raw_u[ch] + 1;
+        eq_fill_s24(in_a[ch], samples);
+        memcpy(in_u[ch], in_a[ch], ch_bytes);
+        outc_a[ch] = calloc(1, ch_bytes);
+        outc_u[ch] = calloc(1, ch_bytes);
+        TEST_ASSERT_NOT_NULL(outc_a[ch]);
+        TEST_ASSERT_NOT_NULL(outc_u[ch]);
+    }
+    ha = NULL;
+    hu = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_open(&cfg, &ha));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_open(&cfg, &hu));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_deintlv_process(ha, samples, (esp_ae_sample_t *)in_a, (esp_ae_sample_t *)outc_a));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_deintlv_process(hu, samples, (esp_ae_sample_t *)in_u, (esp_ae_sample_t *)outc_u));
+    for (int ch = 0; ch < channels; ch++) {
+        TEST_ASSERT_EQUAL_MEMORY(outc_a[ch], outc_u[ch], ch_bytes);
+        free(outc_a[ch]);
+        free(outc_u[ch]);
+        free(ch_raw[ch]);
+        free(ch_raw_u[ch]);
+    }
+    esp_ae_eq_close(ha);
+    esp_ae_eq_close(hu);
+    free(out_a);
+    free(out_u);
+    free(aligned);
+    free(unaligned_raw);
+}
+
+TEST_CASE("EQ low cutoff and Nyquist test", "AUDIO_EFFECT")
+{
+    const uint32_t sr = 48000;
+    const int samples = 256;
+    esp_ae_eq_filter_para_t low = EQ_SET_FILTER_PARA(ESP_AE_EQ_FILTER_LOW_PASS, 1, 0.1f, 0.0f);
+    esp_ae_eq_cfg_t cfg = EQ_SET_CFG(sr, 1, 16, 1, &low);
+    esp_ae_eq_handle_t handle = NULL;
+    esp_ae_err_t ret = esp_ae_eq_open(&cfg, &handle);
+    if (ret != ESP_AE_ERR_OK) {
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, ret);
+        TEST_ASSERT_NULL(handle);
+    } else {
+        int16_t *in = calloc(samples, sizeof(int16_t));
+        int16_t *out = calloc(samples, sizeof(int16_t));
+        TEST_ASSERT_NOT_NULL(in);
+        TEST_ASSERT_NOT_NULL(out);
+        for (int i = 0; i < samples; i++) {
+            in[i] = -16000;
+        }
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_process(handle, samples, in, out));
+        bool nonzero = false;
+        for (int i = samples / 2; i < samples; i++) {
+            if (out[i] != 0) {
+                nonzero = true;
+                break;
+            }
+        }
+        TEST_ASSERT_TRUE(nonzero);
+        free(in);
+        free(out);
+        esp_ae_eq_close(handle);
+    }
+
+    esp_ae_eq_filter_para_t nyquist = EQ_SET_FILTER_PARA(ESP_AE_EQ_FILTER_LOW_PASS, sr / 2, 0.707f, 0.0f);
+    cfg.para = &nyquist;
+    handle = NULL;
+    ret = esp_ae_eq_open(&cfg, &handle);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, ret);
+    TEST_ASSERT_NULL(handle);
+
+    esp_ae_eq_filter_para_t legal = EQ_SET_FILTER_PARA(ESP_AE_EQ_FILTER_LOW_PASS, sr / 2 - 1, 0.707f, 0.0f);
+    cfg.para = &legal;
+    handle = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_open(&cfg, &handle));
+    nyquist.fc = sr / 2;
+    ret = esp_ae_eq_set_filter_para(handle, 0, &nyquist);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, ret);
+    esp_ae_eq_filter_para_t got = {0};
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_get_filter_para(handle, 0, &got));
+    TEST_ASSERT_EQUAL_UINT32(sr / 2 - 1, got.fc);
+
+    int16_t *in = calloc(samples, sizeof(int16_t));
+    int16_t *out_hi = calloc(samples, sizeof(int16_t));
+    int16_t *out_lo = calloc(samples, sizeof(int16_t));
+    TEST_ASSERT_NOT_NULL(in);
+    TEST_ASSERT_NOT_NULL(out_hi);
+    TEST_ASSERT_NOT_NULL(out_lo);
+    for (int i = 0; i < samples; i++) {
+        in[i] = (int16_t)(12000.0f * sinf(2.0f * 3.1415926f * 2000.0f * i / (float)sr));
+    }
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_process(handle, samples, in, out_hi));
+    esp_ae_eq_close(handle);
+
+    esp_ae_eq_filter_para_t lower = EQ_SET_FILTER_PARA(ESP_AE_EQ_FILTER_LOW_PASS, 1000, 0.707f, 0.0f);
+    cfg.para = &lower;
+    handle = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_open(&cfg, &handle));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_eq_process(handle, samples, in, out_lo));
+    TEST_ASSERT_NOT_EQUAL(0, memcmp(out_hi, out_lo, samples * sizeof(int16_t)));
+    esp_ae_eq_close(handle);
+    free(in);
+    free(out_hi);
+    free(out_lo);
 }

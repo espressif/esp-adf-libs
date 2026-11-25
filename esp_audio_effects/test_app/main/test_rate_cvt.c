@@ -5,6 +5,7 @@
  * See LICENSE file for details.
  */
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -121,6 +122,9 @@ _RATE_CVT_HTTP_TEST_RETRY:
     char input_path[256];
     snprintf(input_path, sizeof(input_path), "%s/%s.wav", RATE_CVT_INPUT_ROOT, download_filename);
     input_fp = fopen(input_path, "rb");
+    if (input_fp == NULL) {
+        ESP_LOGE(TAG, "open PCM failed: %s errno=%d", input_path, errno);
+    }
     TEST_ASSERT_NOT_NULL(input_fp);
     ae_audio_info_t audio_info = {0};
     ae_audio_info_t dest_audio_info = {0};
@@ -525,22 +529,28 @@ TEST_CASE("Rate Convert reset test", "AUDIO_EFFECT")
 TEST_CASE("Rate Convert HTTP download and upload test", "AUDIO_EFFECT")
 {
     ESP_LOGI(TAG, "Starting wifi_fs download and upload test");
-    ESP_ERROR_CHECK(ae_test_ensure_wifi_fs_ready(WIFI_FS_MOUNT_POINT));
+    esp_err_t ready = ESP_FAIL;
+    if (TEST_PROTECT()) {
+        ready = ae_test_ensure_wifi_fs_ready(WIFI_FS_MOUNT_POINT);
+        TEST_ASSERT_EQUAL(ESP_OK, ready);
 
-    // Test different destination sample rates
-    uint32_t rates[] = {8000, 16000, 32000, 44100, 48000, 96000};
+        // Test different destination sample rates
+        uint32_t rates[] = {8000, 16000, 32000, 44100, 48000, 96000};
 
-    for (int i = 0; i < AE_TEST_PARAM_NUM(rates); i++) {
-        for (int j = 0; j < AE_TEST_PARAM_NUM(rates); j++) {
-            for (int k = 0; k < AE_TEST_PARAM_NUM(bits); k++) {
-                ESP_LOGI(TAG, "Testing rate conversion: %ld -> %ld, bits: %d", rates[i], rates[j], bits[k]);
-                rate_cvt_http_test(rates[i], rates[j], bits[k]);
-                vTaskDelay(pdMS_TO_TICKS(4000));
+        for (int i = 0; i < AE_TEST_PARAM_NUM(rates); i++) {
+            for (int j = 0; j < AE_TEST_PARAM_NUM(rates); j++) {
+                for (int k = 0; k < AE_TEST_PARAM_NUM(bits); k++) {
+                    ESP_LOGI(TAG, "Testing rate conversion: %ld -> %ld, bits: %d", rates[i], rates[j], bits[k]);
+                    rate_cvt_http_test(rates[i], rates[j], bits[k]);
+                    vTaskDelay(pdMS_TO_TICKS(4000));
+                }
             }
         }
+        ESP_LOGI(TAG, "wifi_fs download and upload test completed successfully");
     }
-    ESP_LOGI(TAG, "wifi_fs download and upload test completed successfully");
-    ae_test_wifi_fs_cleanup(WIFI_FS_MOUNT_POINT);
+    if (ready == ESP_OK) {
+        ae_test_wifi_fs_cleanup(WIFI_FS_MOUNT_POINT);
+    }
 }
 
 TEST_CASE("Rate Convert interleave vs deinterleave consistency test", "AUDIO_EFFECT")
@@ -548,8 +558,51 @@ TEST_CASE("Rate Convert interleave vs deinterleave consistency test", "AUDIO_EFF
     for (int src_rate_idx = 0; src_rate_idx < AE_TEST_PARAM_NUM(sample_rate_in); src_rate_idx++) {
         for (int dest_rate_idx = 0; dest_rate_idx < AE_TEST_PARAM_NUM(sample_rate); dest_rate_idx++) {
             for (int bit_idx = 0; bit_idx < AE_TEST_PARAM_NUM(bits); bit_idx++) {
-                test_rate_cvt_consistency(sample_rate_in[src_rate_idx], sample_rate[dest_rate_idx], bits[bit_idx]);
+                    test_rate_cvt_consistency(sample_rate_in[src_rate_idx], sample_rate[dest_rate_idx], bits[bit_idx]);
             }
         }
     }
+}
+
+TEST_CASE("Rate Convert reject undersized output and keep state", "AUDIO_EFFECT")
+{
+    esp_ae_rate_cvt_cfg_t cfg = {
+        .src_rate = 8000,
+        .dest_rate = 48000,
+        .channel = 1,
+        .bits_per_sample = 16,
+        .complexity = 2,
+        .perf_type = ESP_AE_RATE_CVT_PERF_TYPE_SPEED,
+    };
+    const uint32_t in_num = 100;
+    esp_ae_rate_cvt_handle_t retry = NULL;
+    esp_ae_rate_cvt_handle_t fresh = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_rate_cvt_open(&cfg, &retry));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_rate_cvt_open(&cfg, &fresh));
+    uint32_t cap = 0;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_rate_cvt_get_max_out_sample_num(retry, in_num, &cap));
+    TEST_ASSERT_GREATER_THAN_UINT32(1, cap);
+    int16_t *in = calloc(in_num, sizeof(int16_t));
+    int16_t *out_retry = calloc(cap, sizeof(int16_t));
+    int16_t *out_fresh = calloc(cap, sizeof(int16_t));
+    TEST_ASSERT_NOT_NULL(in);
+    TEST_ASSERT_NOT_NULL(out_retry);
+    TEST_ASSERT_NOT_NULL(out_fresh);
+    for (uint32_t i = 0; i < in_num; i++) {
+        in[i] = (int16_t)(8000 * sinf(2.0f * 3.1415926f * 1000.0f * i / 8000.0f));
+    }
+    uint32_t tiny = 1;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_rate_cvt_process(retry, in, in_num, out_retry, &tiny));
+    uint32_t n_retry = cap;
+    uint32_t n_fresh = cap;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_rate_cvt_process(retry, in, in_num, out_retry, &n_retry));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_rate_cvt_process(fresh, in, in_num, out_fresh, &n_fresh));
+    TEST_ASSERT_EQUAL_UINT32(n_fresh, n_retry);
+    TEST_ASSERT_GREATER_THAN_UINT32(0, n_retry);
+    TEST_ASSERT_EQUAL_MEMORY(out_fresh, out_retry, n_retry * sizeof(int16_t));
+    esp_ae_rate_cvt_close(retry);
+    esp_ae_rate_cvt_close(fresh);
+    free(in);
+    free(out_retry);
+    free(out_fresh);
 }

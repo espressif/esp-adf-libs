@@ -40,6 +40,8 @@
 #include "esp_sbc_dec.h"
 #include "esp_lc3_dec.h"
 #include "esp_g722_dec.h"
+#include "esp_g726_dec.h"
+#include "esp_ms_adpcm_dec.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -785,3 +785,98 @@ TEST_CASE("DRC interleave vs deinterleave consistency test", "AUDIO_EFFECT")
         }
     }
 }
+
+static void drc_fill_neg_full(uint8_t *buf, int sample_count, int bits)
+{
+    for (int i = 0; i < sample_count; i++) {
+        if (bits == 16) {
+            ((int16_t *)buf)[i] = INT16_MIN;
+        } else if (bits == 32) {
+            ((int32_t *)buf)[i] = INT32_MIN;
+        } else {
+            buf[i * 3] = 0x00;
+            buf[i * 3 + 1] = 0x00;
+            buf[i * 3 + 2] = 0x80;
+        }
+    }
+}
+
+TEST_CASE("DRC table edge and curve point range", "AUDIO_EFFECT")
+{
+    esp_ae_drc_curve_point unity[] = {
+        {.x = 0.0f, .y = 0.0f},
+        {.x = -100.0f, .y = -100.0f},
+    };
+    const int samples = 128;
+    esp_ae_drc_cfg_t cfg = {
+        .sample_rate = 8000,
+        .channel = 1,
+        .bits_per_sample = 16,
+        .drc_para = {
+            .point = unity,
+            .point_num = 2,
+            .makeup_gain = 10.0f,
+            .knee_width = 0.0f,
+            .attack_time = 0,
+            .release_time = 0,
+            .hold_time = 0,
+        },
+    };
+    esp_ae_drc_handle_t handle = NULL;
+    int16_t quiet[128];
+    int16_t quiet_out[128];
+    for (int i = 0; i < samples; i++) {
+        quiet[i] = 1;
+    }
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_drc_open(&cfg, &handle));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_drc_process(handle, samples, quiet, quiet_out));
+    for (int i = 0; i < samples; i++) {
+        TEST_ASSERT_INT16_WITHIN(20, 3, quiet_out[i]);
+    }
+    esp_ae_drc_close(handle);
+
+    cfg.drc_para.makeup_gain = 0.0f;
+    const int bits_list[] = {16, 24, 32};
+    for (int b = 0; b < 3; b++) {
+        int bits = bits_list[b];
+        int bytes = samples * (bits / 8);
+        int32_t full = (bits == 16) ? INT16_MIN : (bits == 24) ? -8388608 : INT32_MIN;
+        cfg.bits_per_sample = bits;
+        handle = NULL;
+        uint8_t *in = calloc(1, bytes);
+        uint8_t *out = calloc(1, bytes);
+        TEST_ASSERT_NOT_NULL(in);
+        TEST_ASSERT_NOT_NULL(out);
+        drc_fill_neg_full(in, samples, bits);
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_drc_open(&cfg, &handle));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_drc_process(handle, samples, in, out));
+        for (int i = 0; i < samples; i++) {
+            int32_t v = ae_test_read_sample(out + i * (bits / 8), bits);
+            TEST_ASSERT_TRUE(v < 0);
+            TEST_ASSERT_TRUE(v <= full / 2);
+        }
+        free(in);
+        free(out);
+        esp_ae_drc_close(handle);
+    }
+
+    cfg.bits_per_sample = 16;
+    cfg.drc_para.point = unity;
+    handle = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_drc_open(&cfg, &handle));
+    uint8_t point_num = 0;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_drc_get_curve_point_num(handle, &point_num));
+    TEST_ASSERT_EQUAL_UINT8(2, point_num);
+    esp_ae_drc_curve_point bad[] = {
+        {.x = 0.0f, .y = 100.0f},
+        {.x = -50.0f, .y = -50.0f},
+        {.x = -100.0f, .y = -100.0f},
+    };
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_drc_set_curve_points(handle, bad, 3));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_drc_get_curve_point_num(handle, &point_num));
+    TEST_ASSERT_EQUAL_UINT8(2, point_num);
+    esp_ae_drc_curve_point got[2] = {0};
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_drc_get_curve_points(handle, got));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, got[0].y);
+    esp_ae_drc_close(handle);
+}

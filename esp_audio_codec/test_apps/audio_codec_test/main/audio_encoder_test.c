@@ -34,6 +34,8 @@ typedef union {
     esp_sbc_enc_config_t   sbc_cfg;
     esp_lc3_enc_config_t   lc3_cfg;
     esp_g722_enc_config_t  g722_cfg;
+    esp_g726_enc_config_t  g726_cfg;
+    esp_ms_adpcm_enc_config_t ms_adpcm_cfg;
 } enc_all_cfg_t;
 
 #define ASSIGN_BASIC_CFG(cfg) {                    \
@@ -129,6 +131,25 @@ static int get_encoder_config(esp_audio_type_t type, esp_audio_enc_config_t *enc
             cfg->packed = true;
             cfg->frame_duration = 20;
             enc_cfg->cfg_sz = sizeof(esp_g722_enc_config_t);
+            break;
+        }
+        case ESP_AUDIO_TYPE_G726: {
+            esp_g726_enc_config_t *cfg = &all_cfg->g726_cfg;
+            ASSIGN_BASIC_CFG(cfg);
+            cfg->sample_rate = 8000;
+            cfg->bits_per_sample = 16;
+            cfg->channel = 1;
+            cfg->bitrate = 32000;
+            cfg->packed = true;
+            cfg->frame_duration = 20;
+            enc_cfg->cfg_sz = sizeof(esp_g726_enc_config_t);
+            break;
+        }
+        case ESP_AUDIO_TYPE_MS_ADPCM: {
+            esp_ms_adpcm_enc_config_t *cfg = &all_cfg->ms_adpcm_cfg;
+            ASSIGN_BASIC_CFG(cfg);
+            cfg->block_size = 256;
+            enc_cfg->cfg_sz = sizeof(esp_ms_adpcm_enc_config_t);
             break;
         }
         default:
@@ -515,6 +536,28 @@ TEST_CASE("Encoder query frame information test", CODEC_TEST_MODULE_NAME)
     TEST_ASSERT_NOT_EQUAL(prev_out_size, out_size);
     esp_g722_enc_close(enc_hd);
 
+    // test g726
+    esp_g726_enc_config_t g726_cfg = ESP_G726_ENC_CONFIG_DEFAULT();
+    esp_g726_enc_get_frame_info_by_cfg(&g726_cfg, &frame_info);
+    esp_g726_enc_open(&g726_cfg, sizeof(esp_g726_enc_config_t), &enc_hd);
+    esp_g726_enc_get_frame_size(enc_hd, &in_size, &out_size);
+    TEST_ASSERT_EQUAL_INT(frame_info.in_frame_size, in_size);
+    TEST_ASSERT_EQUAL_INT(frame_info.out_frame_size, out_size);
+    prev_out_size = out_size;
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_g726_enc_set_bitrate(enc_hd, 16000));
+    esp_g726_enc_get_frame_size(enc_hd, &in_size, &out_size);
+    TEST_ASSERT_NOT_EQUAL(prev_out_size, out_size);
+    esp_g726_enc_close(enc_hd);
+
+    // test ms adpcm
+    esp_ms_adpcm_enc_config_t ms_adpcm_cfg = ESP_MS_ADPCM_ENC_CONFIG_DEFAULT();
+    esp_ms_adpcm_enc_get_frame_info_by_cfg(&ms_adpcm_cfg, &frame_info);
+    esp_ms_adpcm_enc_open(&ms_adpcm_cfg, sizeof(esp_ms_adpcm_enc_config_t), &enc_hd);
+    esp_ms_adpcm_enc_get_frame_size(enc_hd, &in_size, &out_size);
+    TEST_ASSERT_EQUAL_INT(frame_info.in_frame_size, in_size);
+    TEST_ASSERT_EQUAL_INT(frame_info.out_frame_size, out_size);
+    esp_ms_adpcm_enc_close(enc_hd);
+
     esp_audio_enc_unregister_default();
 }
 
@@ -598,6 +641,14 @@ TEST_CASE("Encoder bitrate test", CODEC_TEST_MODULE_NAME)
     TEST_ASSERT_EQUAL(esp_g722_enc_get_info(enc_hd, &enc_info), ESP_AUDIO_ERR_OK);
     TEST_ASSERT_EQUAL(enc_info.bitrate, 56000);
     esp_g722_enc_close(enc_hd);
+
+    esp_g726_enc_config_t g726_cfg = ESP_G726_ENC_CONFIG_DEFAULT();
+    esp_g726_enc_open(&g726_cfg, sizeof(esp_g726_enc_config_t), &enc_hd);
+    TEST_ASSERT_NOT_NULL(enc_hd);
+    TEST_ASSERT_EQUAL(esp_g726_enc_set_bitrate(enc_hd, 16000), ESP_AUDIO_ERR_OK);
+    TEST_ASSERT_EQUAL(esp_g726_enc_get_info(enc_hd, &enc_info), ESP_AUDIO_ERR_OK);
+    TEST_ASSERT_EQUAL(enc_info.bitrate, 16000);
+    esp_g726_enc_close(enc_hd);
 
     esp_audio_enc_unregister_default();
 }

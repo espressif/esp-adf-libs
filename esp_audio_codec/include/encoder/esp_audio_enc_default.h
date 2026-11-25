@@ -36,6 +36,8 @@
 #include "esp_sbc_enc.h"
 #include "esp_lc3_enc.h"
 #include "esp_g722_enc.h"
+#include "esp_g726_enc.h"
+#include "esp_ms_adpcm_enc.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -5,7 +5,10 @@
  * See LICENSE file for details.
  */
 
+#include <errno.h>
 #include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include <inttypes.h>
@@ -127,6 +130,9 @@ static int sonic_http_test(const char *filename, float speed, float pitch, int t
     snprintf(input_path, sizeof(input_path), "%s/%s.wav", SONIC_INPUT_ROOT, filename);
     ESP_LOGI(TAG, "Input path: %s", input_path);
     input_fp = fopen(input_path, "rb");
+    if (input_fp == NULL) {
+        ESP_LOGE(TAG, "open PCM failed: %s errno=%d", input_path, errno);
+    }
     TEST_ASSERT_NOT_NULL(input_fp);
 
     ae_audio_info_t audio_info = {0};
@@ -266,23 +272,29 @@ TEST_CASE("Sonic branch test", "AUDIO_EFFECT")
 TEST_CASE("Sonic HTTP download and upload test", "AUDIO_EFFECT")
 {
     ESP_LOGI(TAG, "Starting wifi_fs download and upload test");
-    ESP_ERROR_CHECK(ae_test_ensure_wifi_fs_ready(WIFI_FS_MOUNT_POINT));
-    // Test different speed and pitch combinations
-    float test_combinations[][2] = {{0.5f, 1.0f}, {1.0f, 2.0f}, {1.25f, 0.75f}};
-    for (int i = 0; i < AE_TEST_PARAM_NUM(file_name); i++) {
-        for (int j = 0; j < AE_TEST_PARAM_NUM(test_combinations); j++) {
-            for (int k = 0; k < AE_TEST_PARAM_NUM(bits_per_sample); k++) {
-                float speed = test_combinations[j][0];
-                float pitch = test_combinations[j][1];
-                ESP_LOGI(TAG, "Testing combination %d: speed=%.2f, pitch=%.2f, file=%s, bits=%d",
-                         j + 1, speed, pitch, file_name[i], bits_per_sample[k]);
-                sonic_http_test(file_name[i], speed, pitch, bits_per_sample[k]);
-                ESP_LOGI(TAG, "Completed test combination %d", j + 1);
+    esp_err_t ready = ESP_FAIL;
+    if (TEST_PROTECT()) {
+        ready = ae_test_ensure_wifi_fs_ready(WIFI_FS_MOUNT_POINT);
+        TEST_ASSERT_EQUAL(ESP_OK, ready);
+        // Test different speed and pitch combinations
+        float test_combinations[][2] = {{0.5f, 1.0f}, {1.0f, 2.0f}, {1.25f, 0.75f}};
+        for (int i = 0; i < AE_TEST_PARAM_NUM(file_name); i++) {
+            for (int j = 0; j < AE_TEST_PARAM_NUM(test_combinations); j++) {
+                for (int k = 0; k < AE_TEST_PARAM_NUM(bits_per_sample); k++) {
+                    float speed = test_combinations[j][0];
+                    float pitch = test_combinations[j][1];
+                    ESP_LOGI(TAG, "Testing combination %d: speed=%.2f, pitch=%.2f, file=%s, bits=%d",
+                             j + 1, speed, pitch, file_name[i], bits_per_sample[k]);
+                    sonic_http_test(file_name[i], speed, pitch, bits_per_sample[k]);
+                    ESP_LOGI(TAG, "Completed test combination %d", j + 1);
+                }
             }
         }
+        ESP_LOGI(TAG, "wifi_fs download and upload test completed successfully");
     }
-    ESP_LOGI(TAG, "wifi_fs download and upload test completed successfully");
-    ae_test_wifi_fs_cleanup(WIFI_FS_MOUNT_POINT);
+    if (ready == ESP_OK) {
+        ae_test_wifi_fs_cleanup(WIFI_FS_MOUNT_POINT);
+    }
 }
 
 TEST_CASE("Sonic reset test", "AUDIO_EFFECT")
@@ -343,4 +355,98 @@ TEST_CASE("Sonic reset test", "AUDIO_EFFECT")
     free(input_buffer);
     free(output_buffer);
     free(output_buffer_reset);
+}
+
+static void sonic_write_s24(uint8_t *p, int32_t value)
+{
+    uint32_t u = (uint32_t)value;
+    p[0] = (uint8_t)(u & 0xFF);
+    p[1] = (uint8_t)((u >> 8) & 0xFF);
+    p[2] = (uint8_t)((u >> 16) & 0xFF);
+}
+
+TEST_CASE("Sonic unaligned 24-bit buffer test", "AUDIO_EFFECT")
+{
+    /* Sonic only processes interleaved data. */
+    const int samples = 512;
+    const int channels = 2;
+    const int count = samples * channels;
+    const int bytes = count * 3;
+    esp_ae_sonic_cfg_t cfg = {
+        .sample_rate = 16000,
+        .channel = channels,
+        .bits_per_sample = 24,
+    };
+    uint8_t *aligned = heap_caps_aligned_calloc(16, 1, bytes, MALLOC_CAP_8BIT);
+    uint8_t *unaligned_raw = heap_caps_aligned_calloc(16, 1, bytes + 16, MALLOC_CAP_8BIT);
+    TEST_ASSERT_NOT_NULL(aligned);
+    TEST_ASSERT_NOT_NULL(unaligned_raw);
+    uint8_t *unaligned = unaligned_raw + 1;
+    for (int i = 0; i < count; i++) {
+        sonic_write_s24(aligned + i * 3, (int32_t)((i * 9973) % 1500000) - 750000);
+    }
+    memcpy(unaligned, aligned, bytes);
+    uint8_t *out_a = calloc(1, bytes);
+    uint8_t *out_u = calloc(1, bytes);
+    TEST_ASSERT_NOT_NULL(out_a);
+    TEST_ASSERT_NOT_NULL(out_u);
+
+    esp_ae_sonic_handle_t ha = NULL;
+    esp_ae_sonic_handle_t hu = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_open(&cfg, &ha));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_open(&cfg, &hu));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_set_speed(ha, 1.0f));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_set_speed(hu, 1.0f));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_set_pitch(ha, 1.0f));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_set_pitch(hu, 1.0f));
+    esp_ae_sonic_in_data_t in_a = {.samples = aligned, .num = samples};
+    esp_ae_sonic_in_data_t in_u = {.samples = unaligned, .num = samples};
+    esp_ae_sonic_out_data_t o_a = {.samples = out_a, .needed_num = samples};
+    esp_ae_sonic_out_data_t o_u = {.samples = out_u, .needed_num = samples};
+    uint32_t total = 0;
+    for (int i = 0; i < 4; i++) {
+        in_a.num = samples;
+        in_u.num = samples;
+        in_a.consume_num = 0;
+        in_u.consume_num = 0;
+        o_a.needed_num = samples;
+        o_u.needed_num = samples;
+        o_a.out_num = 0;
+        o_u.out_num = 0;
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_process(ha, &in_a, &o_a));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_process(hu, &in_u, &o_u));
+        TEST_ASSERT_EQUAL_UINT32(o_a.out_num, o_u.out_num);
+        if (o_a.out_num > 0) {
+            TEST_ASSERT_EQUAL_MEMORY(out_a, out_u, o_a.out_num * channels * 3);
+            total += o_a.out_num;
+        }
+    }
+    TEST_ASSERT_GREATER_THAN_UINT32(0, total);
+    esp_ae_sonic_close(ha);
+    esp_ae_sonic_close(hu);
+    free(out_a);
+    free(out_u);
+    free(aligned);
+    free(unaligned_raw);
+}
+
+TEST_CASE("Sonic reject NaN speed and pitch", "AUDIO_EFFECT")
+{
+    esp_ae_sonic_cfg_t cfg = {
+        .sample_rate = 16000,
+        .channel = 1,
+        .bits_per_sample = 16,
+    };
+    esp_ae_sonic_handle_t handle = NULL;
+    float value = 0.0f;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_open(&cfg, &handle));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_set_speed(handle, 1.0f));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_sonic_set_speed(handle, nanf("")));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_get_speed(handle, &value));
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, value);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_set_pitch(handle, 1.0f));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_sonic_set_pitch(handle, nanf("")));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_sonic_get_pitch(handle, &value));
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, value);
+    esp_ae_sonic_close(handle);
 }

@@ -37,6 +37,13 @@ extern "C" {
  *         sample_num = data_length / (channel * (bits_per_sample >> 3))
  *
  *         MBC also offers two processing interfaces to fulfill the needs of interleaved and deinterleaved input data layouts.
+ *
+ * @note   Each band is filtered and summed in floating point and the result is
+ *         converted to the output bit depth once, at the end. Earlier releases
+ *         requantized the signal after every LRF stage, so the same settings no
+ *         longer produce bit-identical output; the difference is the
+ *         quantization noise of those intermediate round trips, so the current
+ *         output is the cleaner of the two.
  */
 
 /**

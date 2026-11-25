@@ -32,6 +32,11 @@ extern const char test_flac_end[] asm("_binary_test_flac_end");
 #define WAVE_FREQUECY  (1000)
 #define RING_FIFO_SIZE (32 * 1024)
 #define LEAKS          (400)
+/* SD file round-trip plus board-manager init/deinit leaves residual heap
+ * (measured 1336 on S3, 1436 on S31, 1712 on P4). The codec chain itself is 0. */
+#define CHAIN_RESET_LEAKS (2048)
+
+static size_t s_leak_threshold = LEAKS;
 
 typedef enum {
     DECODE_STATE_NONE,
@@ -107,6 +112,7 @@ static bool has_phase_shift(esp_audio_type_t type)
         case ESP_AUDIO_TYPE_LC3:
         case ESP_AUDIO_TYPE_ALAC:
         case ESP_AUDIO_TYPE_G722:
+        case ESP_AUDIO_TYPE_G726:
             return true;
         default:
             break;
@@ -391,16 +397,20 @@ static void chain_test_thread(void *arg)
         ESP_AUDIO_TYPE_FLAC,
         ESP_AUDIO_TYPE_SBC,
         ESP_AUDIO_TYPE_LC3,
+        ESP_AUDIO_TYPE_G726,
+        ESP_AUDIO_TYPE_MS_ADPCM,
     };
     int sample_rate = 48000;
     uint8_t channel = 2;
     for (int i = 0; i < sizeof(types) / sizeof(types[0]); i++) {
         int new_sample_rate = sample_rate;
         int new_channel = channel;
-        if (types[i] == ESP_AUDIO_TYPE_G711A || types[i] == ESP_AUDIO_TYPE_G711U || types[i] == ESP_AUDIO_TYPE_AMRNB) {
+        if (types[i] == ESP_AUDIO_TYPE_G711A || types[i] == ESP_AUDIO_TYPE_G711U || types[i] == ESP_AUDIO_TYPE_AMRNB ||
+            types[i] == ESP_AUDIO_TYPE_G726) {
             new_sample_rate = 8000;
             new_channel = 1;
-        } else if (types[i] == ESP_AUDIO_TYPE_AMRWB || types[i] == ESP_AUDIO_TYPE_G722) {
+        } else if (types[i] == ESP_AUDIO_TYPE_AMRWB || types[i] == ESP_AUDIO_TYPE_G722 ||
+                   types[i] == ESP_AUDIO_TYPE_MS_ADPCM) {
             new_sample_rate = 16000;
             new_channel = 1;
         } else if (types[i] == ESP_AUDIO_TYPE_MP3 || types[i] == ESP_AUDIO_TYPE_FLAC) {
@@ -438,6 +448,8 @@ static void chain_reset_test_thread(void *arg)
         ESP_AUDIO_TYPE_FLAC,
         ESP_AUDIO_TYPE_SBC,
         ESP_AUDIO_TYPE_LC3,
+        ESP_AUDIO_TYPE_G726,
+        ESP_AUDIO_TYPE_MS_ADPCM,
     };
     int sample_rate = 48000;
     uint8_t channel = 2;
@@ -448,10 +460,12 @@ static void chain_reset_test_thread(void *arg)
     for (int i = 0; i < sizeof(types) / sizeof(types[0]); i++) {
         int new_sample_rate = sample_rate;
         int new_channel = channel;
-        if (types[i] == ESP_AUDIO_TYPE_G711A || types[i] == ESP_AUDIO_TYPE_G711U || types[i] == ESP_AUDIO_TYPE_AMRNB) {
+        if (types[i] == ESP_AUDIO_TYPE_G711A || types[i] == ESP_AUDIO_TYPE_G711U || types[i] == ESP_AUDIO_TYPE_AMRNB ||
+            types[i] == ESP_AUDIO_TYPE_G726) {
             new_sample_rate = 8000;
             new_channel = 1;
-        } else if (types[i] == ESP_AUDIO_TYPE_AMRWB || types[i] == ESP_AUDIO_TYPE_G722) {
+        } else if (types[i] == ESP_AUDIO_TYPE_AMRWB || types[i] == ESP_AUDIO_TYPE_G722 ||
+                   types[i] == ESP_AUDIO_TYPE_MS_ADPCM) {
             new_sample_rate = 16000;
             new_channel = 1;
         } else if (types[i] == ESP_AUDIO_TYPE_MP3 || types[i] == ESP_AUDIO_TYPE_FLAC) {
@@ -583,6 +597,7 @@ TEST_CASE("Encode to Decode chain test", CODEC_TEST_MODULE_NAME)
 
 TEST_CASE("Encode to Decode chain reset test", CODEC_TEST_MODULE_NAME)
 {
+    s_leak_threshold = CHAIN_RESET_LEAKS;
     esp_board_manager_init();
     chain_testing = true;
     xTaskCreatePinnedToCore(chain_reset_test_thread, "Chain_Reset_Test", 40 * 1024, NULL, 20, NULL, 1);
@@ -600,7 +615,8 @@ void setUp(void)
 
 void tearDown(void)
 {
-    unity_utils_evaluate_leaks_direct(LEAKS);
+    unity_utils_evaluate_leaks_direct(s_leak_threshold);
+    s_leak_threshold = LEAKS;
 }
 
 void app_main(void)

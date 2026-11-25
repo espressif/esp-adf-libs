@@ -47,8 +47,9 @@ extern "C" {
  * @param[in]   sample_num       Number of sampling points to be processed during deinterleaving
  * @param[in]   in_samples       Input sample buffer. The size of `in_samples` must be greater than
  *                               or equal to `sample_num * channel * bit >> 3`
- * @param[out]  out_samples      Output samples buffer array. The size of every `out_samples buffer`
- *                               must be greater than or equal to `sample_num * channel * bit >> 3`
+ * @param[out]  out_samples      Output samples buffer array. Every `out_samples buffer` holds one
+ *                               deinterleaved channel, so its size must be greater than or equal to
+ *                               `sample_num * bit >> 3`
  *
  * @return
  *       - ESP_AE_ERR_OK                 Operation succeeded
@@ -68,8 +69,9 @@ esp_ae_err_t esp_ae_deintlv_process(uint8_t channel, uint8_t bits_per_sample,
  * @param[in]   channel          The audio stream channel number
  * @param[in]   bits_per_sample  The audio bits per sample, supports 16, 24 and 32 bits
  * @param[in]   sample_num       Number of sampling points processed during interleaving
- * @param[in]   in_samples       Input sample buffer array. The size of every `in_samples` must
- *                               be greater than or equal to `sample_num * channel * bit >> 3`
+ * @param[in]   in_samples       Input sample buffer array. Every `in_samples` buffer holds one
+ *                               deinterleaved channel, so its size must be greater than or equal to
+ *                               `sample_num * bit >> 3`
  * @param[out]  out_samples      Output samples buffer. The size of `out_samples` must
  *                               be greater than or equal to `sample_num * channel * bit >> 3`
  *

@@ -65,6 +65,7 @@ typedef struct {
     .bits_per_sample = ESP_AUDIO_BIT16,             \
     .dtx_enable      = false,                       \
     .bitrate_mode    = ESP_AMRWB_ENC_BITRATE_MD885, \
+    .no_file_header  = false,                       \
 }
 
 /**

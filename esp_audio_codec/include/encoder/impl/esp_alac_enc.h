@@ -48,6 +48,8 @@ typedef struct {
         .sample_rate     = ESP_AUDIO_SAMPLE_RATE_44K,   \
         .channel         = ESP_AUDIO_MONO,              \
         .bits_per_sample = ESP_AUDIO_BIT16,             \
+        .fast_mode       = false,                       \
+        .frame_samples   = 0,                           \
     }
 
 /**

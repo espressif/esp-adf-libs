@@ -6,6 +6,8 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "unity.h"
@@ -539,4 +541,72 @@ TEST_CASE("Delay echo timing test", "AUDIO_EFFECT")
     esp_ae_delay_close(handle);
     free(input_buf);
     free(output_buf);
+}
+
+static void delay_fill_neg_full(uint8_t *buf, int sample_count, int bits)
+{
+    for (int i = 0; i < sample_count; i++) {
+        if (bits == 16) {
+            ((int16_t *)buf)[i] = INT16_MIN;
+        } else if (bits == 32) {
+            ((int32_t *)buf)[i] = INT32_MIN;
+        } else {
+            buf[i * 3] = 0x00;
+            buf[i * 3 + 1] = 0x00;
+            buf[i * 3 + 2] = 0x80;
+        }
+    }
+}
+
+TEST_CASE("Delay default max and full-scale negative stays dry", "AUDIO_EFFECT")
+{
+    const int bits_list[] = {16, 24, 32};
+    const int samples = 32;
+    for (int b = 0; b < 3; b++) {
+        int bits = bits_list[b];
+        int bytes = samples * (bits / 8);
+        esp_ae_delay_cfg_t cfg = {
+            .sample_rate = 8000,
+            .channel = 1,
+            .bits_per_sample = bits,
+            .max_delay_ms = 0,
+            .delay_para = {
+                .delay_time_ms = 0,
+                .feedback = 0.0f,
+                .mix = 0.0f,
+            },
+        };
+        esp_ae_delay_handle_t handle = NULL;
+        uint8_t *in = calloc(1, bytes);
+        uint8_t *out = calloc(1, bytes);
+        TEST_ASSERT_NOT_NULL(in);
+        TEST_ASSERT_NOT_NULL(out);
+        delay_fill_neg_full(in, samples, bits);
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_delay_open(&cfg, &handle));
+        TEST_ASSERT_NOT_NULL(handle);
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_delay_process(handle, samples, in, out));
+        TEST_ASSERT_EQUAL_MEMORY(in, out, bytes);
+        esp_ae_delay_close(handle);
+
+        cfg.max_delay_ms = 50;
+        cfg.delay_para.delay_time_ms = 20;
+        handle = NULL;
+        memset(out, 0, bytes);
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_delay_open(&cfg, &handle));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_delay_process(handle, samples, in, out));
+        /* Q15 mix uses the top 16 bits, so 24-bit moves by 256 and 32-bit by 65536. */
+        int64_t tol = 1LL << (bits > 16 ? (bits - 16) : 0);
+        for (int i = 0; i < samples; i++) {
+            int32_t got = ae_test_read_sample(out + i * (bits / 8), bits);
+            int32_t exp = ae_test_read_sample(in + i * (bits / 8), bits);
+            int64_t diff = (int64_t)got - (int64_t)exp;
+            if (diff < 0) {
+                diff = -diff;
+            }
+            TEST_ASSERT_TRUE(diff <= tol);
+        }
+        esp_ae_delay_close(handle);
+        free(in);
+        free(out);
+    }
 }

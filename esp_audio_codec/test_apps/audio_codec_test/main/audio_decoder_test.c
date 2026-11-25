@@ -28,6 +28,8 @@ typedef union {
     esp_sbc_dec_cfg_t   sbc_cfg;
     esp_lc3_dec_cfg_t   lc3_cfg;
     esp_g722_dec_cfg_t  g722_cfg;
+    esp_g726_dec_cfg_t  g726_cfg;
+    esp_ms_adpcm_dec_cfg_t ms_adpcm_cfg;
 } dec_all_cfg_t;
 
 typedef struct {
@@ -115,6 +117,23 @@ static int get_decoder_cfg(esp_audio_dec_cfg_t *dec_cfg, audio_info_t *info)
             g722_cfg->packed = true;
             dec_cfg->cfg = g722_cfg;
             dec_cfg->cfg_sz = sizeof(esp_g722_dec_cfg_t);
+        } break;
+        case ESP_AUDIO_TYPE_G726: {
+            esp_g726_dec_cfg_t *g726_cfg = &cfg->g726_cfg;
+            g726_cfg->sample_rate = 8000;
+            g726_cfg->bitrate = 32000;
+            g726_cfg->packed = true;
+            dec_cfg->cfg = g726_cfg;
+            dec_cfg->cfg_sz = sizeof(esp_g726_dec_cfg_t);
+        } break;
+        case ESP_AUDIO_TYPE_MS_ADPCM: {
+            esp_ms_adpcm_dec_cfg_t *ms_cfg = &cfg->ms_adpcm_cfg;
+            ms_cfg->sample_rate = info->sample_rate;
+            ms_cfg->channel = info->channel;
+            ms_cfg->bits_per_sample = 4;
+            ms_cfg->block_size = 256;
+            dec_cfg->cfg = ms_cfg;
+            dec_cfg->cfg_sz = sizeof(esp_ms_adpcm_dec_cfg_t);
         } break;
         default:
             dec_cfg->cfg = NULL;
@@ -566,5 +585,95 @@ TEST_CASE("Decoder opus", CODEC_TEST_MODULE_NAME)
     TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_close(dec_handle));
 
     // ==================== Cleanup Resources ====================
+    free(out_frame.buffer);
+}
+
+static int opus_pcm_peak(const uint8_t *pcm, uint32_t size)
+{
+    int peak = 0;
+    int samples = size / sizeof(int16_t);
+    const int16_t *data = (const int16_t *)pcm;
+    for (int i = 0; i < samples; i++) {
+        int value = data[i] < 0 ? -data[i] : data[i];
+        if (value > peak) {
+            peak = value;
+        }
+    }
+    return peak;
+}
+
+TEST_CASE("Decoder opus plc", CODEC_TEST_MODULE_NAME)
+{
+    uint8_t opus_frame[] = {
+        0x58,0x62,0xf9,0x1a,0x1a,0x15,0xd0,0xdd,0x80,0x04,0xa2,0xf6,0x17,0x19,0xc9,0x31,0xab,0x37,0xb9,
+        0x32,0x60,0xf1,0xea,0x77,0x9d,0xf3,0xb8,0xf4,0x30,0xe0,0xd3,0x02,0x6c,0x32,0xf6,0x12,0xb5,0x5c,
+        0xed,0x11,0x47,0xca,0xc4,0x82,0xfb,0x2c,0xed,0x1a,0x1d,0x45,0x2a,0x4a,0xb1,0xc9,0x53,0xa7,0x8b,
+        0x96,0x5e,0x42,0xc6,0x8b,0x4d,0xd7,0xaa,0xdc,0x99,0xc7,0x54,0x11,0xe4,0x2f,0xe8,
+    };
+    const uint32_t frame_bytes = 16000 * 60 * 2 / 1000;
+    esp_opus_dec_cfg_t opus_cfg = ESP_OPUS_DEC_CONFIG_DEFAULT();
+    opus_cfg.sample_rate = ESP_AUDIO_SAMPLE_RATE_16K;
+    opus_cfg.channel = ESP_AUDIO_MONO;
+    opus_cfg.frame_duration = ESP_OPUS_DEC_FRAME_DURATION_60_MS;
+    opus_cfg.self_delimited = false;
+    opus_cfg.enable_plc = true;
+
+    esp_audio_dec_handle_t dec_handle = NULL;
+    esp_audio_dec_info_t info = {0};
+    esp_audio_dec_out_frame_t out_frame = {
+        .buffer = malloc(frame_bytes),
+        .len = frame_bytes,
+    };
+    TEST_ASSERT_NOT_NULL(out_frame.buffer);
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_open(&opus_cfg, sizeof(opus_cfg), &dec_handle));
+
+    esp_audio_dec_in_raw_t raw = {
+        .buffer = opus_frame,
+        .len = sizeof(opus_frame),
+        .frame_recover = ESP_AUDIO_DEC_RECOVERY_NONE,
+    };
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_decode(dec_handle, &raw, &out_frame, &info));
+    TEST_ASSERT_EQUAL(sizeof(opus_frame), raw.consumed);
+
+    for (int i = 0; i < 2; i++) {
+        esp_audio_dec_in_raw_t lost = {
+            .buffer = NULL,
+            .len = 0,
+            .frame_recover = ESP_AUDIO_DEC_RECOVERY_PLC,
+        };
+        out_frame.len = frame_bytes;
+        TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_decode(dec_handle, &lost, &out_frame, &info));
+        TEST_ASSERT_EQUAL(0, lost.consumed);
+        TEST_ASSERT_EQUAL(frame_bytes, out_frame.decoded_size);
+        TEST_ASSERT_NOT_EQUAL(0, opus_pcm_peak(out_frame.buffer, out_frame.decoded_size));
+    }
+
+    raw.buffer = opus_frame;
+    raw.len = sizeof(opus_frame);
+    raw.consumed = 0;
+    raw.frame_recover = ESP_AUDIO_DEC_RECOVERY_NONE;
+    out_frame.len = frame_bytes;
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_decode(dec_handle, &raw, &out_frame, &info));
+    TEST_ASSERT_NOT_EQUAL(0, opus_pcm_peak(out_frame.buffer, out_frame.decoded_size));
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_close(dec_handle));
+
+    opus_cfg.enable_plc = false;
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_open(&opus_cfg, sizeof(opus_cfg), &dec_handle));
+    raw.frame_recover = ESP_AUDIO_DEC_RECOVERY_NONE;
+    raw.consumed = 0;
+    out_frame.len = frame_bytes;
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_decode(dec_handle, &raw, &out_frame, &info));
+    esp_audio_dec_in_raw_t lost = {
+        .frame_recover = ESP_AUDIO_DEC_RECOVERY_PLC,
+    };
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_INVALID_PARAMETER, esp_opus_dec_decode(dec_handle, &lost, &out_frame, &info));
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_close(dec_handle));
+
+    opus_cfg.enable_plc = true;
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_open(&opus_cfg, sizeof(opus_cfg), &dec_handle));
+    out_frame.len = 2;
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_BUFF_NOT_ENOUGH, esp_opus_dec_decode(dec_handle, &lost, &out_frame, &info));
+    TEST_ASSERT_EQUAL(frame_bytes, out_frame.needed_size);
+    TEST_ASSERT_EQUAL(ESP_AUDIO_ERR_OK, esp_opus_dec_close(dec_handle));
     free(out_frame.buffer);
 }

@@ -6,6 +6,7 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
@@ -688,4 +689,134 @@ TEST_CASE("Mixer interleave vs deinterleave consistency test", "AUDIO_EFFECT")
             }
         }
     }
+}
+
+static void mixer_write_s24(uint8_t *p, int32_t value)
+{
+    uint32_t u = (uint32_t)value;
+    p[0] = (uint8_t)(u & 0xFF);
+    p[1] = (uint8_t)((u >> 8) & 0xFF);
+    p[2] = (uint8_t)((u >> 16) & 0xFF);
+}
+
+static void mixer_fill_s24(uint8_t *buf, int sample_count)
+{
+    for (int i = 0; i < sample_count; i++) {
+        int32_t v = (int32_t)((i * 9973) % 1500000) - 750000;
+        mixer_write_s24(buf + i * 3, v);
+    }
+}
+
+TEST_CASE("Mixer unaligned 24-bit buffer test", "AUDIO_EFFECT")
+{
+    const int samples = 64;
+    const int channels = 2;
+    const int count = samples * channels;
+    const int bytes = count * 3;
+    esp_ae_mixer_info_t info = MIXER_TEST_INFO_INIT(1.0f, 1.0f, 10);
+    esp_ae_mixer_cfg_t cfg = MIXER_TEST_CFG_INIT(16000, channels, 24, 1, &info);
+    uint8_t *aligned = heap_caps_aligned_calloc(16, 1, bytes, MALLOC_CAP_8BIT);
+    uint8_t *unaligned_raw = heap_caps_aligned_calloc(16, 1, bytes + 16, MALLOC_CAP_8BIT);
+    TEST_ASSERT_NOT_NULL(aligned);
+    TEST_ASSERT_NOT_NULL(unaligned_raw);
+    uint8_t *unaligned = unaligned_raw + 1;
+    mixer_fill_s24(aligned, count);
+    memcpy(unaligned, aligned, bytes);
+    uint8_t *out_a = heap_caps_aligned_calloc(16, 1, bytes, MALLOC_CAP_8BIT);
+    uint8_t *out_u = heap_caps_aligned_calloc(16, 1, bytes, MALLOC_CAP_8BIT);
+    TEST_ASSERT_NOT_NULL(out_a);
+    TEST_ASSERT_NOT_NULL(out_u);
+
+    esp_ae_mixer_handle_t ha = NULL;
+    esp_ae_mixer_handle_t hu = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_open(&cfg, &ha));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_open(&cfg, &hu));
+    esp_ae_sample_t in_a[1] = {aligned};
+    esp_ae_sample_t in_u[1] = {unaligned};
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_process(ha, samples, in_a, out_a));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_process(hu, samples, in_u, out_u));
+    TEST_ASSERT_EQUAL_MEMORY(out_a, out_u, bytes);
+    esp_ae_mixer_close(ha);
+    esp_ae_mixer_close(hu);
+
+    const int ch_bytes = samples * 3;
+    uint8_t *ch_raw[2];
+    uint8_t *ch_raw_u[2];
+    esp_ae_sample_t in_ch_a[2];
+    esp_ae_sample_t in_ch_u[2];
+    esp_ae_sample_t out_ch_a[2];
+    esp_ae_sample_t out_ch_u[2];
+    for (int ch = 0; ch < channels; ch++) {
+        ch_raw[ch] = heap_caps_aligned_calloc(16, 1, ch_bytes, MALLOC_CAP_8BIT);
+        ch_raw_u[ch] = heap_caps_aligned_calloc(16, 1, ch_bytes + 16, MALLOC_CAP_8BIT);
+        TEST_ASSERT_NOT_NULL(ch_raw[ch]);
+        TEST_ASSERT_NOT_NULL(ch_raw_u[ch]);
+        in_ch_a[ch] = ch_raw[ch];
+        in_ch_u[ch] = ch_raw_u[ch] + 1;
+        mixer_fill_s24(in_ch_a[ch], samples);
+        memcpy(in_ch_u[ch], in_ch_a[ch], ch_bytes);
+        out_ch_a[ch] = heap_caps_aligned_calloc(16, 1, ch_bytes, MALLOC_CAP_8BIT);
+        out_ch_u[ch] = heap_caps_aligned_calloc(16, 1, ch_bytes, MALLOC_CAP_8BIT);
+        TEST_ASSERT_NOT_NULL(out_ch_a[ch]);
+        TEST_ASSERT_NOT_NULL(out_ch_u[ch]);
+    }
+    ha = NULL;
+    hu = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_open(&cfg, &ha));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_open(&cfg, &hu));
+    esp_ae_sample_t *in_de_a[1] = {in_ch_a};
+    esp_ae_sample_t *in_de_u[1] = {in_ch_u};
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_deintlv_process(ha, samples, in_de_a, out_ch_a));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_deintlv_process(hu, samples, in_de_u, out_ch_u));
+    for (int ch = 0; ch < channels; ch++) {
+        TEST_ASSERT_EQUAL_MEMORY(out_ch_a[ch], out_ch_u[ch], ch_bytes);
+        free(out_ch_a[ch]);
+        free(out_ch_u[ch]);
+        free(ch_raw[ch]);
+        free(ch_raw_u[ch]);
+    }
+    esp_ae_mixer_close(ha);
+    esp_ae_mixer_close(hu);
+    free(out_a);
+    free(out_u);
+    free(aligned);
+    free(unaligned_raw);
+}
+
+TEST_CASE("Mixer null source info and reset test", "AUDIO_EFFECT")
+{
+    esp_ae_mixer_cfg_t bad = MIXER_TEST_CFG_INIT(8000, 1, 16, 1, NULL);
+    esp_ae_mixer_handle_t handle = (esp_ae_mixer_handle_t)1;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_mixer_open(&bad, &handle));
+    TEST_ASSERT_NULL(handle);
+
+    const int samples = 160;
+    esp_ae_mixer_info_t info = MIXER_TEST_INFO_INIT(1.0f, 0.0f, 10);
+    esp_ae_mixer_cfg_t cfg = MIXER_TEST_CFG_INIT(8000, 1, 16, 1, &info);
+    esp_ae_mixer_handle_t faded = NULL;
+    esp_ae_mixer_handle_t fresh = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_open(&cfg, &faded));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_open(&cfg, &fresh));
+    int16_t *in = heap_caps_aligned_calloc(16, samples, sizeof(int16_t), MALLOC_CAP_8BIT);
+    int16_t *out_faded = heap_caps_aligned_calloc(16, samples, sizeof(int16_t), MALLOC_CAP_8BIT);
+    int16_t *out_fresh = heap_caps_aligned_calloc(16, samples, sizeof(int16_t), MALLOC_CAP_8BIT);
+    TEST_ASSERT_NOT_NULL(in);
+    TEST_ASSERT_NOT_NULL(out_faded);
+    TEST_ASSERT_NOT_NULL(out_fresh);
+    for (int i = 0; i < samples; i++) {
+        in[i] = 10000;
+    }
+    esp_ae_sample_t inputs[1] = {in};
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_set_mode(faded, 0, ESP_AE_MIXER_MODE_FADE_UPWARD));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_process(faded, samples, inputs, out_faded));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_reset(faded));
+    memset(out_faded, 0, samples * sizeof(int16_t));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_process(faded, samples, inputs, out_faded));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mixer_process(fresh, samples, inputs, out_fresh));
+    TEST_ASSERT_EQUAL_MEMORY(out_fresh, out_faded, samples * sizeof(int16_t));
+    esp_ae_mixer_close(faded);
+    esp_ae_mixer_close(fresh);
+    free(in);
+    free(out_faded);
+    free(out_fresh);
 }

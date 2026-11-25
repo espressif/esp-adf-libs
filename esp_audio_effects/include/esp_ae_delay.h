@@ -44,6 +44,11 @@ extern "C" {
 typedef void *esp_ae_delay_handle_t;
 
 /**
+ * @brief  Default maximum delay time, used when `esp_ae_delay_cfg_t::max_delay_ms` is 0
+ */
+#define ESP_AE_DELAY_DEFAULT_MAX_MS  (1000)
+
+/**
  * @brief  Structure of delay parameters
  */
 typedef struct {
