@@ -90,6 +90,8 @@ void play_emote(const uint8_t *blob, size_t len, uint16_t *fb)
 
 **注意：** 帧与帧之间不要清空 `fb`。未变化的块故意保留上一帧的内容。
 
+对于存放在 SD 卡或 Flash 中的较大 `.efc` 文件，若一次性加载到 PSRAM 会延长首帧输出延迟，可使用 `esp_efc_dec_open_stream(read_cb, ctx, &dec)` 并传入 `esp_efc_dec_read_cb_t` 流式读取回调（`bos=true` 定位到文件开头偏移 `0`，`bos=false` 顺序读取）。
+
 ---
 
 ### 2. LVGL 对象
@@ -343,7 +345,27 @@ done
 python -m pip install numpy pillow
 ```
 
-从本目录运行以下命令。请根据素材特点和输出要求选择流程：
+从本目录运行以下命令。最简单的方式是使用 `--level`（`-l`）一键选择压缩等级，也可以按素材特点选择下方的具体流程：
+
+### 一键压缩等级（`--level` / `-l`）
+
+使用 `--level 0..5`（或对应英文别名）可自动配置时间去噪、暗部背景归零、OKLab 调色板（`T=1` 8-bit 调色板索引或 `T=2` 16-bit RGB565 直出）、H.264 动画平滑以及内置固定比例缩放：
+
+| 等级 | 别名 | 分辨率 | 调色板与模式 | 相对无损 EFC 典型体积 |
+| :---: | :--- | :--- | :--- | :--- |
+| `0` | `lossless` | `1:1` | RGB565 无损（`>256` 色时为 `T=2`，不去噪、不保持） | `100%` |
+| `1` | `high` | `1:1` | 128 色（`T=1` 8-bit 调色板）+ 时间去噪（`dz=6`） | `~50%` |
+| `2` | `medium` | `1:1` | 96 色（`T=1` 8-bit 调色板）+ 时间去噪（`dz=10`） | `~40%` |
+| `3` | `small` | `1:1` | 64 色（`T=1` 8-bit 调色板）+ H.264 CRF 20（`dz=14`） | `~30%` |
+| `4` | `smaller` | `4/5` 内置缩放 | 64 色（`T=1` 8-bit 调色板）+ H.264 CRF 22（`dz=14`） | `~17%` |
+| `5` | `extreme` | `1/2` 内置缩放 | 64 色（`T=1` 8-bit 调色板）+ H.264 CRF 22（`dz=14`） | `~7%` |
+
+```bash
+python pc/video_to_efc.py pet.gif pet.efc --level 3
+python pc/video_to_efc.py pet.gif pet.efc -l 2 --cmp /tmp/pet_cmp.png
+```
+
+### 细分转换流程
 
 * 更重视保留解码后的源像素而不是文件大小时，使用 **RGB565 无损模式**。
 * 对需要稳定减少颜色的干净图形，使用 **GIF 风格调色板转换**。
@@ -411,6 +433,40 @@ python pc/video_to_efc.py noisy.gif noisy_300k.efc --h264-crf 18 --size 300K
 
 ---
 
+## 将 Lottie JSON 转换为 EFC
+
+`pc/json_to_efc.py` 使用纯 Python + NumPy 矢量与渐变光栅化器（无需额外的 C/C++ 或 ThorVG 编译环境），把 Lottie JSON 动画（`.json`）直接转换为体积紧凑、解码极快的 `.efc` 文件。
+
+它会自动完成以下优化：
+* 清理静止区间的关键帧微小漂移、对齐全屏背景，并在保留全屏/多色标平滑渐变的同时简化微小粒子渐变。
+* 将纵向背景渐变对齐到 4 像素块行，并在全局调色板中 100% 保留背景渐变的全部 RGB565 色阶（无渐变断层）。
+* 自动选择满足 `--size` / `--max-bytes`（默认不超过输入 `.json` 文件体积）的最小帧更新步长（`--step 1`、`2`、`3`、`5`）。
+
+### 一键压缩等级（`--level` / `-l`）
+
+| 等级 | 别名 | 等价参数配置 | 适用场景 |
+| :---: | :--- | :--- | :--- |
+| `0` | `lossless` | `--aa-mode 0 --step 1 --colors 0` | 256 级完整抗锯齿、RGB565 无损（`T=2`）、全帧率 |
+| `1` | `high` | `--aa-mode 2 --ss2x --step 1` | 2× 超采样解码 + 2×2 下采样平滑抗锯齿（`T=1`）、全帧率 |
+| `2` | `medium` | `--aa-mode 2 --scale-off --step 1` | 原生 1× 分辨率 3 级抗锯齿（`T=1`）、全帧率 |
+| `3` | `auto` | `--aa-mode 2 --ss2x --step 0` | 自动搜索步长（`1, 2, 3, 5`）使体积 `<=` 输入 `.json` 大小（默认） |
+
+```bash
+# 默认自动转换（--level 3 / auto：目标体积 <= 输入 .json 文件大小）
+python3 pc/json_to_efc.py anim.json anim.efc
+
+# 一键等级控制：0 (lossless)、1 (high, 2x 超采样 step=1)、2 (medium, 1x 原生 step=1)、3 (auto)
+python3 pc/json_to_efc.py anim.json anim.efc -l 1
+
+# 指定目标体积上限并输出对比图
+python3 pc/json_to_efc.py anim.json anim.efc --size 60K --cmp /tmp/anim_cmp.png
+
+# 跳过内置 zlib/DEFLATE 压缩并输出原始未压缩 EFC 文件（例如供外部 Zstd 后端二次压缩）
+python3 pc/json_to_efc.py anim.json anim_raw.efc -l 1 --no-zlib
+```
+
+---
+
 ## 在 PC 上播放 EFC
 
 `pc/efc_play.py` 在窗口中打开 `.efc` 文件。Tk 可用时优先使用 Tk，否则回退到 `ffplay`。文件不保存帧率，因此未指定时播放器使用 15 fps。
@@ -433,9 +489,25 @@ python3 pc/efc_play.py clip.efc --dump /tmp/frame0.png
 色键画在背景之上。`--dump` 写出第 0 帧后退出。
 ---
 
-## LVGL 示例
+## 示例工程
 
-把 `esp_efc_codec` 接到 LVGL 工程的完整做法见 [emote_player](examples/emote_player/README_CN.md)。
+### 1. LVGL 播放器示例
+
+把 `esp_efc_codec`（`lv_efc`）接入 LVGL 工程的完整做法见 [examples/emote_player](examples/emote_player/README_CN.md)。
+
+### 2. 自定义压缩后端（基于流式接口接入 Zstd）
+
+由于 `esp_efc_dec_open_stream(read_cb, ctx, &dec)` 接收通用的字节流读取回调（`esp_efc_dec_read_cb_t`），无需修改预编译库 `libesp_efc_codec.a` 即可接入 **Zstandard (Zstd)** 等自定义压缩后端：
+
+```text
+无压缩 PRED EFC (z=OFF) --> PC 端 Zstd 压缩 --> custom.efc --> efc_zstd_read_cb() --> esp_efc_dec_open_stream()
+```
+
+* **在长动画与循环动效上压缩率更高：** Zstd 的滑动窗口可覆盖整个 `PRED` 平面（不受 DEFLATE 32 KB 窗口限制）并采用 FSE/ANS 熵编码，在多百帧复杂动画上相比 `zlib` 可进一步缩减 **10%–40%** 体积。
+* **解压更快且零重复负载缓冲：** 当 `efc_core` 请求将 `PRED` 负载读入 `d->stream_buf` 时，`read_cb` 可直接调用 `ZSTD_decompressDCtx()` 原地解压到目标缓冲区 `buf`（解压速度约为 `zlib` 的 **`2.4×`**，且无需额外的中转拷贝缓冲）。
+* **按需链接、零额外库体积负担：** 将 Zstd 放在应用层 `read_cb` 中可保持 `libesp_efc_codec.a` 零外部依赖（默认使用 ESP-ROM `miniz` 的工程不增加任何 Flash 占用）。
+
+完整示例工程见 [examples/zstd_backend](examples/zstd_backend/README_CN.md)：该示例在编译阶段自动从 `test_app` 资源生成并嵌入 `giphy_z.efc`（`zlib`）与 `giphy_zstd.efc`（`Zstd`），对比测试标准 `zlib` 接口（`esp_efc_dec_open`）与 `Zstd` 流式模式（`esp_efc_dec_open_stream`）的体积与解码耗时。
 
 ---
 

@@ -90,6 +90,8 @@ void play_emote(const uint8_t *blob, size_t len, uint16_t *fb)
 
 **Important:** do not clear `fb` between frames. Unchanged blocks intentionally remain from the previous frame.
 
+For large files on SD card or flash where loading the entire `.efc` into PSRAM up front would delay the first frame, use `esp_efc_dec_open_stream(read_cb, ctx, &dec)` with an `esp_efc_dec_read_cb_t` callback (`bos=true` seeks to offset `0`; `bos=false` reads sequentially).
+
 ---
 
 ### 2. LVGL object
@@ -340,7 +342,27 @@ done
 python -m pip install numpy pillow
 ```
 
-Run the following commands from this directory. Choose a workflow according to the source and the required output:
+Run the following commands from this directory. The easiest way to choose a size/quality trade-off is `--level` (`-l`), or you can pick a specific workflow below:
+
+### Quick compression levels (`--level` / `-l`)
+
+Use `--level 0..5` (or its named alias) to automatically configure denoising, dark-background clamping, OKLab palette size (`T=1` 8-bit palette vs `T=2` 16-bit raw RGB565), H.264 animation smoothing, and internal fixed-ratio scaling:
+
+| Level | Alias | Resolution | Palette & Mode | Typical Size vs Lossless EFC |
+| :---: | :--- | :--- | :--- | :--- |
+| `0` | `lossless` | `1:1` | Raw RGB565 (`T=2` when >256 colors, no denoise, no hold) | `100%` |
+| `1` | `high` | `1:1` | 128 colors (`T=1` 8-bit palette) + temporal denoise (`dz=6`) | `~50%` |
+| `2` | `medium` | `1:1` | 96 colors (`T=1` 8-bit palette) + temporal denoise (`dz=10`) | `~40%` |
+| `3` | `small` | `1:1` | 64 colors (`T=1` 8-bit palette) + H.264 CRF 20 (`dz=14`) | `~30%` |
+| `4` | `smaller` | `4/5` internal scale | 64 colors (`T=1` 8-bit palette) + H.264 CRF 22 (`dz=14`) | `~17%` |
+| `5` | `extreme` | `1/2` internal scale | 64 colors (`T=1` 8-bit palette) + H.264 CRF 22 (`dz=14`) | `~7%` |
+
+```bash
+python pc/video_to_efc.py pet.gif pet.efc --level 3
+python pc/video_to_efc.py pet.gif pet.efc -l 2 --cmp /tmp/pet_cmp.png
+```
+
+### Detailed workflows
 
 * Use **lossless RGB565** when preserving the decoded source pixels matters more than size.
 * Use **GIF-style palette conversion** for clean graphics that need stable color reduction.
@@ -408,6 +430,40 @@ An `.efc` file does not store a frame rate. Play it with a delay of `duration_ms
 
 ---
 
+## Convert Lottie JSON to EFC
+
+`pc/json_to_efc.py` converts a Lottie JSON animation (`.json`) directly into a compact, fast-decoding `.efc` file using a pure-Python + NumPy vector/gradient rasterizer (no external C/C++ or ThorVG build required).
+
+It automatically:
+* Cleans up Lottie keyframe micro-drift during holds, aligns full-screen backgrounds, and flattens minor particle gradients while keeping full-screen and multi-stop gradients smooth.
+* Aligns vertical background gradients to 4-pixel tile rows and preserves 100% of background gradient RGB565 colors in the global palette (zero gradient banding).
+* Selects the finest frame transition step (`--step 1`, `2`, `3`, `5`) that fits within `--size` / `--max-bytes` (which defaults to the input `.json` file size).
+
+### Quick compression levels (`--level` / `-l`)
+
+| Level | Alias | Settings | Target Use Case |
+| :---: | :--- | :--- | :--- |
+| `0` | `lossless` | `--aa-mode 0 --step 1 --colors 0` | Full 256-level AA, unquantized RGB565 (`T=2`), full frame rate |
+| `1` | `high` | `--aa-mode 2 --ss2x --step 1` | 2× supersampled + 2×2 box downsampled smooth `T=1` at full frame rate |
+| `2` | `medium` | `--aa-mode 2 --scale-off --step 1` | Native 1× 3-level AA `T=1` at full frame rate |
+| `3` | `auto` | `--aa-mode 2 --ss2x --step 0` | Auto-tunes transition step (`1, 2, 3, 5`) to fit `<=` input `.json` size *(default)* |
+
+```bash
+# Default (--level 3 / auto: targets <= input .json size)
+python3 pc/json_to_efc.py anim.json anim.efc
+
+# One-step level control: 0 (lossless), 1 (high, 2x AA step=1), 2 (medium, 1x AA step=1), 3 (auto)
+python3 pc/json_to_efc.py anim.json anim.efc -l 1
+
+# Force a specific byte budget and write a side-by-side comparison sheet
+python3 pc/json_to_efc.py anim.json anim.efc --size 60K --cmp /tmp/anim_cmp.png
+
+# Skip zlib/DEFLATE backend and output an uncompressed EFC file (e.g. for custom Zstd backend)
+python3 pc/json_to_efc.py anim.json anim_raw.efc -l 1 --no-zlib
+```
+
+---
+
 ## Play EFC on a PC
 
 `pc/efc_play.py` opens an `.efc` file in a window. It uses Tk when available and otherwise falls back to `ffplay`. The file has no frame rate, so the player uses 15 fps unless you set one.
@@ -431,9 +487,25 @@ The color key is drawn over the backdrop. `--dump` writes frame 0 and exits.
 
 ---
 
-## LVGL Examples
+## Examples
 
-Refer [emote_player](examples/emote_player/) for details integration of `esp_efc_codec` to your LVGL project.
+### 1. LVGL Player Example
+
+Refer to [examples/emote_player](examples/emote_player/) for full integration of `esp_efc_codec` (`lv_efc`) into an LVGL project.
+
+### 2. Custom Compression Backend (Zstd via Stream Mode)
+
+Because `esp_efc_dec_open_stream(read_cb, ctx, &dec)` accepts an arbitrary byte-stream callback (`esp_efc_dec_read_cb_t`), you can plug in a custom compression backend such as **Zstandard (Zstd)** without modifying `libesp_efc_codec.a`:
+
+```text
+Uncompressed PRED EFC (z=OFF) --> Zstd Compress (PC) --> custom.efc --> efc_zstd_read_cb() --> esp_efc_dec_open_stream()
+```
+
+* **Higher compression ratio on long/looping clips:** Zstd's sliding window spans the entire `PRED` plane (rather than DEFLATE's 32 KB window limit) and uses FSE/ANS entropy coding, shrinking multi-hundred-frame animations by an additional **10%–40%** over `zlib`.
+* **Faster decompression with zero duplicate payload buffer:** When `efc_core` requests the `PRED` payload into `d->stream_buf`, your `read_cb` can call `ZSTD_decompressDCtx()` directly into `buf` (`~2.4×` faster plane decompression than `zlib` with zero intermediate copy buffer).
+* **Zero Flash overhead when unused:** Keeping Zstd in the application's `read_cb` leaves `libesp_efc_codec.a` dependency-free (`0 KB` extra Flash for projects that use ESP-ROM `miniz`).
+
+See the complete, self-contained project in [examples/zstd_backend](examples/zstd_backend/), which pre-generates and embeds both `giphy_z.efc` (`zlib`) and `giphy_zstd.efc` (`Zstd`) at build time and runs a side-by-side benchmark comparing standard `zlib` (`esp_efc_dec_open`) against `Zstd` stream mode (`esp_efc_dec_open_stream`).
 
 
 ---

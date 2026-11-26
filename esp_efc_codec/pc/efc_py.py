@@ -11,10 +11,10 @@ import zlib
 
 import numpy as np
 
-_cfomrienr = 0x00
-_yjexhmm = 0x01
-_aolftdpb = 0x02
-_usvojwmv = 0x03
+_wnlvmhec = 0x00
+_cfomrienr = 0x01
+_yjexhmm = 0x02
+_aolftdpb = 0x03
 _ljhzfwyhc = 0x04
 _qpkxojtc = 0x05
 _qnfyke = 0x06
@@ -23,6 +23,7 @@ _nbvcyrszk = 0x08
 _ldrwcsb = 0x12
 _pvrnyko = 0x13
 _ipwvcb = 0x14
+_usvojwmv = 0x15
 
 _yvzrmmmmd = 1
 _ewqtuvxb = 2
@@ -35,552 +36,637 @@ _qgbcnn = 0x08
 _huusbs = 0x10
 
 
-def _qhwqirgoe(_mcpvjybtu: bytearray, _abauvt: int) -> None:
-    _mcpvjybtu.append(_abauvt & 255)
-    _mcpvjybtu.append((_abauvt >> 8) & 255)
+def _dmokcvhnc(_ctekiux: bytearray, _txaetjsn: int) -> None:
+    _ctekiux.append(_txaetjsn & 255)
+    _ctekiux.append((_txaetjsn >> 8) & 255)
 
 
-def _dmokcvhnc(_mcpvjybtu: bytearray, _fgjujq: int, _abauvt: int) -> None:
-    _mcpvjybtu[_fgjujq] = _abauvt & 255
-    _mcpvjybtu[_fgjujq + 1] = (_abauvt >> 8) & 255
-    _mcpvjybtu[_fgjujq + 2] = (_abauvt >> 16) & 255
-    _mcpvjybtu[_fgjujq + 3] = (_abauvt >> 24) & 255
+def _vjzdyew(_ctekiux: bytearray, _joqvfil: int, _txaetjsn: int) -> None:
+    _ctekiux[_joqvfil] = _txaetjsn & 255
+    _ctekiux[_joqvfil + 1] = (_txaetjsn >> 8) & 255
+    _ctekiux[_joqvfil + 2] = (_txaetjsn >> 16) & 255
+    _ctekiux[_joqvfil + 3] = (_txaetjsn >> 24) & 255
 
 
-def _eieohxdm(_mcpvjybtu: bytearray, _abauvt: int) -> None:
-    while _abauvt >= 0x80:
-        _mcpvjybtu.append((_abauvt & 0x7F) | 0x80)
-        _abauvt >>= 7
-    _mcpvjybtu.append(_abauvt)
+def _fvhfwnqmk(_ctekiux: bytearray, _txaetjsn: int) -> None:
+    while _txaetjsn >= 0x80:
+        _ctekiux.append((_txaetjsn & 0x7F) | 0x80)
+        _txaetjsn >>= 7
+    _ctekiux.append(_txaetjsn)
 
 
-def _fvhfwnqmk(_aburltus, _bdapholbj: int) -> tuple[int, int]:
-    _abauvt = _ogfeyczzu = 0
+def _glkcxlakr(_aburltus, _qfotiyyv: int) -> tuple[int, int]:
+    _txaetjsn = _ogfeyczzu = 0
     while True:
-        _jtbvmow = _aburltus[_bdapholbj]
-        _bdapholbj += 1
-        _abauvt |= (_jtbvmow & 0x7F) << _ogfeyczzu
+        _pldluo = _aburltus[_qfotiyyv]
+        _qfotiyyv += 1
+        _txaetjsn |= (_pldluo & 0x7F) << _ogfeyczzu
         _ogfeyczzu += 7
-        if not (_jtbvmow & 0x80):
-            return _abauvt, _bdapholbj
+        if not (_pldluo & 0x80):
+            return _txaetjsn, _qfotiyyv
 
 
-def _vlerreaaz(_dpwoymz: np.ndarray, _wnlvmhec: int) -> np.ndarray:
+def _vlerreaaz(_dpwoymz: np.ndarray, S: int) -> np.ndarray:
 
-    _npwofh, _pmyzoizys = _dpwoymz.shape
-    _bvuouyf = (_npwofh + _wnlvmhec - 1) // _wnlvmhec
-    _geuanaavv = (_pmyzoizys + _wnlvmhec - 1) // _wnlvmhec
-    if _npwofh == _bvuouyf * _wnlvmhec and _pmyzoizys == _geuanaavv * _wnlvmhec:
-        _vfbnyd = _dpwoymz.reshape(_bvuouyf, _wnlvmhec, _geuanaavv, _wnlvmhec).transpose(0, 2, 1, 3)
+    _npwofh, _lrcrrpzmg = _dpwoymz.shape
+    _psqbdy = (_npwofh + S - 1) // S
+    _urwpovib = (_lrcrrpzmg + S - 1) // S
+    if _npwofh == _psqbdy * S and _lrcrrpzmg == _urwpovib * S:
+        _swmocavmt = _dpwoymz.reshape(_psqbdy, S, _urwpovib, S).transpose(0, 2, 1, 3)
     else:
-        _lpwbrs = np.empty((_bvuouyf * _wnlvmhec, _geuanaavv * _wnlvmhec), _dpwoymz.dtype)
-        _lpwbrs[:_npwofh, :_pmyzoizys] = _dpwoymz
-        if _geuanaavv * _wnlvmhec > _pmyzoizys:
-            _lpwbrs[:_npwofh, _pmyzoizys:] = _dpwoymz[:, _pmyzoizys - 1:_pmyzoizys]
-        if _bvuouyf * _wnlvmhec > _npwofh:
-            _lpwbrs[_npwofh:, :] = _lpwbrs[_npwofh - 1:_npwofh, :]
-        _vfbnyd = _lpwbrs.reshape(_bvuouyf, _wnlvmhec, _geuanaavv, _wnlvmhec).transpose(0, 2, 1, 3)
-    return np.ascontiguousarray(_vfbnyd.reshape(_bvuouyf * _geuanaavv, _wnlvmhec * _wnlvmhec))
+        _dzyugjk = np.empty((_psqbdy * S, _urwpovib * S), _dpwoymz.dtype)
+        _dzyugjk[:_npwofh, :_lrcrrpzmg] = _dpwoymz
+        if _urwpovib * S > _lrcrrpzmg:
+            _dzyugjk[:_npwofh, _lrcrrpzmg:] = _dpwoymz[:, _lrcrrpzmg - 1:_lrcrrpzmg]
+        if _psqbdy * S > _npwofh:
+            _dzyugjk[_npwofh:, :] = _dzyugjk[_npwofh - 1:_npwofh, :]
+        _swmocavmt = _dzyugjk.reshape(_psqbdy, S, _urwpovib, S).transpose(0, 2, 1, 3)
+    return np.ascontiguousarray(_swmocavmt.reshape(_psqbdy * _urwpovib, S * S))
 
 
-def _qxengg(_uhjprvmdf: np.ndarray, _xxpizc: int, _gqtuquunt: int) -> np.ndarray:
+def _qxengg(frames: np.ndarray, S: int) -> np.ndarray:
 
-    _oeiqpgsi, _tqxphfabb = _uhjprvmdf.shape
-    _bwqunxw = np.zeros((_oeiqpgsi, _gqtuquunt * 8), np.uint8)
-    _atrvge = _tqxphfabb * _xxpizc
-    for _ibaaxq in range(_xxpizc):
-        _bwqunxw[:, _ibaaxq:_atrvge:_xxpizc] = (_uhjprvmdf >> _ibaaxq) & 1
-    return np.packbits(_bwqunxw, axis=1, bitorder="little")
-
-
-def _tacgtmeu(_psqbdy: np.ndarray, _lezjrw: int) -> tuple[np.ndarray, np.ndarray]:
-    _wgqcxovdr = np.all(_psqbdy == _psqbdy[:, :, :1], axis=2)
-    _mldehxg = np.zeros(_wgqcxovdr.shape, np.bool_)
-    _mldehxg[:, 1:] = np.all(_psqbdy[:, 1:] == _psqbdy[:, :-1], axis=2)
-    _merqspwk = np.zeros(_wgqcxovdr.shape, np.bool_)
-    if _psqbdy.shape[1] > _lezjrw:
-        _merqspwk[:, _lezjrw:] = np.all(_psqbdy[:, _lezjrw:] == _psqbdy[:, :-_lezjrw], axis=2)
-    _fvdgme = np.zeros(_wgqcxovdr.shape, np.bool_)
-    if _psqbdy.shape[0] > 1:
-        _fvdgme[1:] = np.all(_psqbdy[1:] == _psqbdy[:-1], axis=2)
-    _bmboczbig = np.zeros(_wgqcxovdr.shape, np.uint8)
-    _bmboczbig[_wgqcxovdr] |= _umbgcgofd
-    _bmboczbig[_mldehxg] |= _ewqtuvxb
-    _bmboczbig[_merqspwk] |= _ijaenrl
-    _bmboczbig[_fvdgme] |= _yvzrmmmmd
-    _inhepp = np.ascontiguousarray(_psqbdy[:, :, 0])
-    return _bmboczbig, _inhepp
+    _rygmly, _npwofh, _lrcrrpzmg = frames.shape
+    _psqbdy = (_npwofh + S - 1) // S
+    _urwpovib = (_lrcrrpzmg + S - 1) // S
+    if _npwofh == _psqbdy * S and _lrcrrpzmg == _urwpovib * S:
+        _swmocavmt = frames.reshape(_rygmly, _psqbdy, S, _urwpovib, S).transpose(0, 1, 3, 2, 4)
+    else:
+        _dzyugjk = np.empty((_rygmly, _psqbdy * S, _urwpovib * S), frames.dtype)
+        _dzyugjk[:, :_npwofh, :_lrcrrpzmg] = frames
+        if _urwpovib * S > _lrcrrpzmg:
+            _dzyugjk[:, :_npwofh, _lrcrrpzmg:] = frames[:, :, _lrcrrpzmg - 1:_lrcrrpzmg]
+        if _psqbdy * S > _npwofh:
+            _dzyugjk[:, _npwofh:, :] = _dzyugjk[:, _npwofh - 1:_npwofh, :]
+        _swmocavmt = _dzyugjk.reshape(_rygmly, _psqbdy, S, _urwpovib, S).transpose(0, 1, 3, 2, 4)
+    return np.ascontiguousarray(_swmocavmt.reshape(_rygmly, _psqbdy * _urwpovib, S * S))
 
 
-def _ltlpddpo(_klbgfmf: np.ndarray) -> np.ndarray:
+def _igjqhy(_cgqzprh: np.ndarray, _hxyghxuo: int, _gqtuquunt: int) -> np.ndarray:
 
-    _tqxphfabb = _klbgfmf.shape[1]
-    _dbgtsgc = np.arange(_tqxphfabb, dtype=np.int32)
-    _nrqfmuho = np.where(~_klbgfmf, _dbgtsgc, np.int32(_tqxphfabb))
-    _xgfxkgm = np.minimum.accumulate(_nrqfmuho[:, ::-1], axis=1)[:, ::-1]
-    return np.where(_klbgfmf, _xgfxkgm - _dbgtsgc, 0).astype(np.int32, copy=False)
+    _vkmfzzid, _tqxphfabb = _cgqzprh.shape
+    _cabeuld = np.zeros((_vkmfzzid, _gqtuquunt * 8), np.uint8)
+    _atrvge = _tqxphfabb * _hxyghxuo
+    for _qphodvu in range(_hxyghxuo):
+        _cabeuld[:, _qphodvu:_atrvge:_hxyghxuo] = (_cgqzprh >> _qphodvu) & 1
+    return np.packbits(_cabeuld, axis=1, bitorder="little")
 
 
-def _qorayc(_wgqcxovdr: np.ndarray, _krckhli: np.ndarray) -> np.ndarray:
+def _tacgtmeu(_cgdepa: np.ndarray, _pynrdcu: int) -> tuple[np.ndarray, np.ndarray]:
+    _uuaatbvx = np.all(_cgdepa == _cgdepa[:, :, :1], axis=2)
+    _mtoruy = np.zeros(_uuaatbvx.shape, np.bool_)
+    _mtoruy[:, 1:] = np.all(_cgdepa[:, 1:] == _cgdepa[:, :-1], axis=2)
+    _ibzwfn = np.zeros(_uuaatbvx.shape, np.bool_)
+    if _cgdepa.shape[1] > _pynrdcu:
+        _ibzwfn[:, _pynrdcu:] = np.all(_cgdepa[:, _pynrdcu:] == _cgdepa[:, :-_pynrdcu], axis=2)
+    _jywtexeh = np.zeros(_uuaatbvx.shape, np.bool_)
+    if _cgdepa.shape[0] > 1:
+        _jywtexeh[1:] = np.all(_cgdepa[1:] == _cgdepa[:-1], axis=2)
+    _bmboczbig = np.zeros(_uuaatbvx.shape, np.uint8)
+    _bmboczbig[_uuaatbvx] |= _umbgcgofd
+    _bmboczbig[_mtoruy] |= _ewqtuvxb
+    _bmboczbig[_ibzwfn] |= _ijaenrl
+    _bmboczbig[_jywtexeh] |= _yvzrmmmmd
+    _zdqppyeb = np.ascontiguousarray(_cgdepa[:, :, 0])
+    return _bmboczbig, _zdqppyeb
 
-    _tqxphfabb = _wgqcxovdr.shape[1]
-    _dbgtsgc = np.arange(_tqxphfabb, dtype=np.int32)
-    _uzmcstl = np.where(_wgqcxovdr, _krckhli.astype(np.int32, copy=False), -(_dbgtsgc + 1))
-    _sclnyibid = np.empty(_wgqcxovdr.shape, np.bool_)
-    _sclnyibid[:, 0] = True
+
+def _ltlpddpo(_ulorqs: np.ndarray) -> np.ndarray:
+
+    _tqxphfabb = _ulorqs.shape[1]
+    _jyghohi = np.int16 if _tqxphfabb < 32767 else np.int32
+    _dutwtl = np.arange(_tqxphfabb, dtype=_jyghohi)
+    _pwzfps = np.where(~_ulorqs, _dutwtl, _jyghohi(_tqxphfabb))
+    _jugcqafi = np.minimum.accumulate(_pwzfps[:, ::-1], axis=1)[:, ::-1]
+    return np.where(_ulorqs, _jugcqafi - _dutwtl, _jyghohi(0))
+
+
+def _ktqtqgwio(_uuaatbvx: np.ndarray, _axnmnxq: np.ndarray) -> np.ndarray:
+
+    _tqxphfabb = _uuaatbvx.shape[1]
+    _jyghohi = np.int16 if _tqxphfabb < 32767 else np.int32
+    _dutwtl = np.arange(_tqxphfabb, dtype=_jyghohi)
+    _mpyzzz = np.where(_uuaatbvx, _axnmnxq.astype(np.int32, copy=False), -(_dutwtl.astype(np.int32) + 1))
+    _vjuehi = np.empty(_uuaatbvx.shape, np.bool_)
+    _vjuehi[:, 0] = True
     if _tqxphfabb > 1:
-        _sclnyibid[:, 1:] = _uzmcstl[:, 1:] != _uzmcstl[:, :-1]
-    _nrqfmuho = np.where(_sclnyibid, _dbgtsgc, np.int32(_tqxphfabb))
-    _tyvbzqrtm = np.minimum.accumulate(_nrqfmuho[:, ::-1], axis=1)[:, ::-1]
-    _xgfxkgm = np.empty(_wgqcxovdr.shape, np.int32)
+        _vjuehi[:, 1:] = _mpyzzz[:, 1:] != _mpyzzz[:, :-1]
+    _pwzfps = np.where(_vjuehi, _dutwtl, _jyghohi(_tqxphfabb))
+    _lezjrw = np.minimum.accumulate(_pwzfps[:, ::-1], axis=1)[:, ::-1]
+    _jugcqafi = np.empty(_uuaatbvx.shape, _jyghohi)
     if _tqxphfabb > 1:
-        _xgfxkgm[:, :-1] = _tyvbzqrtm[:, 1:]
-    _xgfxkgm[:, -1] = _tqxphfabb
-    return np.where(_wgqcxovdr, _xgfxkgm - _dbgtsgc, 0)
+        _jugcqafi[:, :-1] = _lezjrw[:, 1:]
+    _jugcqafi[:, -1] = _jyghohi(_tqxphfabb)
+    return np.where(_uuaatbvx, _jugcqafi - _dutwtl, _jyghohi(0))
 
 
-def _irnebxlo(_eeqvdxw: np.ndarray, _tqlfhkgi: np.ndarray, _yjjisi: np.ndarray, _ehvhaps: int,
-              _wcsjfna: np.ndarray | None = None, _qldsorg: np.ndarray | None = None):
+def _qereqqaoy(_acmqoohzd: np.ndarray, _kouwhqg: np.ndarray, _yjjisi: np.ndarray, _ehvhaps: int,
+              pal: np.ndarray | None = None, rgb: np.ndarray | None = None):
 
-    _tqxphfabb, _sjrvfd = _eeqvdxw.shape
-    _wcxbcs = np.sort(_eeqvdxw, axis=1)
-    _sclnyibid = np.empty((_tqxphfabb, _sjrvfd), np.bool_)
-    _sclnyibid[:, 0] = True
-    if _sjrvfd > 1:
-        _sclnyibid[:, 1:] = _wcxbcs[:, 1:] != _wcxbcs[:, :-1]
-    _qjcjubx = _sclnyibid.sum(axis=1)
-    _bnwyzps = np.cumsum(_sclnyibid, axis=1)
-    _yxwwexyc = np.empty((_tqxphfabb, 8), np.uint16)
-    _yxwwexyc[:, 0] = _wcxbcs[:, 0]
-    _nnuwvl = np.arange(_tqxphfabb)
-    for _njvjnbjx in range(1, 8):
-        _notvhxr = _qjcjubx > _njvjnbjx
-        _nrqfmuho = np.argmax(_bnwyzps == (_njvjnbjx + 1), axis=1)
-        _yxwwexyc[:, _njvjnbjx] = np.where(_notvhxr, _wcxbcs[_nnuwvl, _nrqfmuho], _yxwwexyc[:, _njvjnbjx - 1])
-    _uhjprvmdf = np.zeros((_tqxphfabb, _sjrvfd), np.uint8)
-    for _njvjnbjx in range(1, 8):
-        _uhjprvmdf[(_qjcjubx > _njvjnbjx)[:, None] & (_eeqvdxw == _yxwwexyc[:, _njvjnbjx:_njvjnbjx + 1])] = np.uint8(_njvjnbjx)
+    _tqxphfabb, _sjrvfd = _acmqoohzd.shape
+    _tbklsxopv = np.zeros((_tqxphfabb, 8), np.uint16)
+    _qjcjubx = np.ones(_tqxphfabb, np.int32)
+    if _tqxphfabb > 0:
+        _tbklsxopv[:, 0] = _acmqoohzd[:, 0]
+        _ujkppnt = (_acmqoohzd == _tbklsxopv[:, 0:1])
+        _nnuwvl = np.arange(_tqxphfabb)
+        for _xmganfndc in range(1, 9):
+            _pmyzoizys = ~_ujkppnt
+            _notvhxr = np.any(_pmyzoizys, axis=1)
+            if not np.any(_notvhxr):
+                break
+            _qjcjubx += _notvhxr.astype(np.int32)
+            if _xmganfndc < 8:
+                _pwzfps = np.argmax(_pmyzoizys, axis=1)
+                _jwakiinfs = np.where(_notvhxr, _acmqoohzd[_nnuwvl, _pwzfps], _tbklsxopv[:, _xmganfndc - 1])
+                _tbklsxopv[:, _xmganfndc] = _jwakiinfs
+                _ujkppnt |= (_acmqoohzd == _jwakiinfs[:, None])
+    _cgqzprh = np.zeros((_tqxphfabb, _sjrvfd), np.uint8)
+    for _xmganfndc in range(1, 8):
+        _cgqzprh[(_qjcjubx > _xmganfndc)[:, None] & (_acmqoohzd == _tbklsxopv[:, _xmganfndc:_xmganfndc + 1])] = np.uint8(_xmganfndc)
 
-    _uhcsqyev = np.int32(1 << 30)
-    _uwdnhzmw = np.int32(1 + _sjrvfd * _ehvhaps)
-    _urwpovib = _qjcjubx <= 8
-    _xxpizc = np.where(_qjcjubx <= 2, np.int16(1), np.where(_qjcjubx <= 4, np.int16(2), np.int16(3)))
-    _tgpfsgbmq = np.where(_qjcjubx <= 2, np.int16(2), np.where(_qjcjubx <= 4, np.int16(4), np.int16(8)))
-    _qijusvkx = (np.int32(_sjrvfd) * _xxpizc + 7) >> 3
-    _ujpbref = np.where(_urwpovib, 1 + _tgpfsgbmq * _ehvhaps + _qijusvkx, _uhcsqyev).astype(np.int32)
-    _qughqyac = np.where(_ujpbref < _uwdnhzmw, _ujpbref, _uwdnhzmw)
+    _bwqunxw = np.int32(1 << 30)
+    _vfudonk = np.int32(1 + _sjrvfd * _ehvhaps)
+    _jibtuwzt = _qjcjubx <= 8
+    _hxyghxuo = np.where(_qjcjubx <= 2, np.int16(1), np.where(_qjcjubx <= 4, np.int16(2), np.int16(3)))
+    _ryvbvk = np.where(_qjcjubx <= 2, np.int16(2), np.where(_qjcjubx <= 4, np.int16(4), np.int16(8)))
+    _nqlbephtu = (np.int32(_sjrvfd) * _hxyghxuo + 7) >> 3
+    _nkjjixxui = np.where(_jibtuwzt, 1 + _ryvbvk * _ehvhaps + _nqlbephtu, _bwqunxw).astype(np.int32)
+    _cemsbmaj = np.where(_nkjjixxui < _vfudonk, _nkjjixxui, _vfudonk)
 
-    _pvuncih = _eeqvdxw != _tqlfhkgi
-    _ihztaarjo = _pvuncih.sum(axis=1, dtype=np.int32)
-    _rtywytu = np.where(_yjjisi, 2 + _ihztaarjo * (1 + _ehvhaps), _uhcsqyev).astype(np.int32)
-    _ulorqs = np.where(_yjjisi, 1 + ((_sjrvfd + 7) >> 3) + _ihztaarjo * _ehvhaps, _uhcsqyev).astype(np.int32)
-    _lskqeo = (_rtywytu <= _qughqyac) & (_rtywytu <= _ulorqs)
-    _irumxz = ~_lskqeo & (_ulorqs <= _qughqyac)
-    _nkjjixxui = ~_lskqeo & ~_irumxz & (_ujpbref < _uwdnhzmw)
-    _inpoatn = ~(_lskqeo | _irumxz | _nkjjixxui)
+    _nwujba = _acmqoohzd != _kouwhqg
+    _wyddcjqsg = _nwujba.sum(axis=1, dtype=np.int32)
+    _qisfjgwh = np.where(_yjjisi, 2 + _wyddcjqsg * (1 + _ehvhaps), _bwqunxw).astype(np.int32)
+    _imlselky = np.where(_yjjisi, 1 + ((_sjrvfd + 7) >> 3) + _wyddcjqsg * _ehvhaps, _bwqunxw).astype(np.int32)
+    _fduycpzwr = (_qisfjgwh <= _cemsbmaj) & (_qisfjgwh <= _imlselky)
+    _ohftxb = ~_fduycpzwr & (_imlselky <= _cemsbmaj)
+    _uhjprvmdf = ~_fduycpzwr & ~_ohftxb & (_nkjjixxui < _vfudonk)
+    _uwdnhzmw = ~(_fduycpzwr | _ohftxb | _uhjprvmdf)
 
-    _imlselky = 2 + _sjrvfd * (1 + _ehvhaps)
-    _fduycpzwr = np.zeros((_tqxphfabb, _imlselky), np.uint8)
-    _mtoruy = np.zeros(_tqxphfabb, np.uint16)
-    _pulzuc(_fduycpzwr, _mtoruy, _eeqvdxw, _inpoatn, _ehvhaps)
-    _ozxllchd(_fduycpzwr, _mtoruy, _eeqvdxw, _yxwwexyc, _uhjprvmdf, _xxpizc, _nkjjixxui, _ehvhaps)
-    _pgkgptt(_fduycpzwr, _mtoruy, _eeqvdxw, _pvuncih, _ihztaarjo, _lskqeo, _irumxz, _ehvhaps)
-    if _tqxphfabb and int(_mtoruy.min()) <= 0:
+    _qijusvkx = 2 + _sjrvfd * (1 + _ehvhaps)
+    _lpwbrs = np.zeros((_tqxphfabb, _qijusvkx), np.uint8)
+    _oqofaatp = np.zeros(_tqxphfabb, np.uint16)
+    _pulzuc(_lpwbrs, _oqofaatp, _acmqoohzd, _uwdnhzmw, _ehvhaps)
+    _ozxllchd(_lpwbrs, _oqofaatp, _acmqoohzd, _tbklsxopv, _cgqzprh, _hxyghxuo, _uhjprvmdf, _ehvhaps)
+    _pgkgptt(_lpwbrs, _oqofaatp, _acmqoohzd, _nwujba, _wyddcjqsg, _fduycpzwr, _ohftxb, _ehvhaps)
+    if _tqxphfabb and int(_oqofaatp.min()) <= 0:
         raise RuntimeError("internal encoder missed a tile")
-    return _fduycpzwr, _mtoruy
+    return _lpwbrs, _oqofaatp
 
 
-def _pulzuc(_fduycpzwr, _mtoruy, _eeqvdxw, _vlejmb, _ehvhaps: int) -> None:
-    if not np.any(_vlejmb):
+def _pulzuc(_lpwbrs, _oqofaatp, _acmqoohzd, _skzeql, _ehvhaps: int) -> None:
+    if not np.any(_skzeql):
         return
-    _tqxphfabb = _eeqvdxw.shape[1]
-    _fduycpzwr[_vlejmb, 0] = _usvojwmv
-    _nualgj = _eeqvdxw[_vlejmb]
+    _tqxphfabb = _acmqoohzd.shape[1]
+    _lpwbrs[_skzeql, 0] = _aolftdpb
+    _jyybalp = _acmqoohzd[_skzeql]
     if _ehvhaps == 1:
-        _fduycpzwr[_vlejmb, 1:1 + _tqxphfabb] = _nualgj.astype(np.uint8)
-        _mtoruy[_vlejmb] = 1 + _tqxphfabb
+        _lpwbrs[_skzeql, 1:1 + _tqxphfabb] = _jyybalp.astype(np.uint8)
+        _oqofaatp[_skzeql] = 1 + _tqxphfabb
         return
-    _vfudonk = np.ascontiguousarray(_nualgj, dtype="<u2").view(np.uint8).reshape(-1, _tqxphfabb * 2)
-    _fduycpzwr[_vlejmb, 1:1 + _tqxphfabb * 2] = _vfudonk
-    _mtoruy[_vlejmb] = 1 + _tqxphfabb * 2
+    _vxuyuws = np.ascontiguousarray(_jyybalp, dtype="<u2").view(np.uint8).reshape(-1, _tqxphfabb * 2)
+    _lpwbrs[_skzeql, 1:1 + _tqxphfabb * 2] = _vxuyuws
+    _oqofaatp[_skzeql] = 1 + _tqxphfabb * 2
 
 
-def _ozxllchd(_fduycpzwr, _mtoruy, _eeqvdxw, _yxwwexyc, _uhjprvmdf, _xxpizc, _nkjjixxui, _ehvhaps: int) -> None:
-    for _hxyghxuo, _waabewu in ((1, _ljhzfwyhc), (2, _qpkxojtc), (3, _qnfyke)):
-        _vlejmb = _nkjjixxui & (_xxpizc == _hxyghxuo)
-        if not np.any(_vlejmb):
+def _ozxllchd(_lpwbrs, _oqofaatp, _acmqoohzd, _tbklsxopv, _cgqzprh, _hxyghxuo, _uhjprvmdf, _ehvhaps: int) -> None:
+    for _mcpvjybtu, op in ((1, _ljhzfwyhc), (2, _qpkxojtc), (3, _qnfyke)):
+        _skzeql = _uhjprvmdf & (_hxyghxuo == _mcpvjybtu)
+        if not np.any(_skzeql):
             continue
-        _nnayzlug = 1 << _hxyghxuo
-        _ohftxb = (_eeqvdxw.shape[1] * _hxyghxuo + 7) // 8
-        _bwqunxw = _qxengg(_uhjprvmdf[_vlejmb], _hxyghxuo, _ohftxb)
-        _fduycpzwr[_vlejmb, 0] = _waabewu
-        _axnmnxq = _yxwwexyc[_vlejmb, :_nnayzlug]
+        _sloyfeabr = 1 << _mcpvjybtu
+        _xbhejt = (_acmqoohzd.shape[1] * _mcpvjybtu + 7) // 8
+        _cabeuld = _igjqhy(_cgqzprh[_skzeql], _mcpvjybtu, _xbhejt)
+        _lpwbrs[_skzeql, 0] = op
+        _mikybpi = _tbklsxopv[_skzeql, :_sloyfeabr]
         if _ehvhaps == 1:
-            _fduycpzwr[_vlejmb, 1:1 + _nnayzlug] = _axnmnxq.astype(np.uint8)
-            _fduycpzwr[_vlejmb, 1 + _nnayzlug:1 + _nnayzlug + _ohftxb] = _bwqunxw
-            _mtoruy[_vlejmb] = 1 + _nnayzlug + _ohftxb
+            _lpwbrs[_skzeql, 1:1 + _sloyfeabr] = _mikybpi.astype(np.uint8)
+            _lpwbrs[_skzeql, 1 + _sloyfeabr:1 + _sloyfeabr + _xbhejt] = _cabeuld
+            _oqofaatp[_skzeql] = 1 + _sloyfeabr + _xbhejt
         else:
-            _vfudonk = np.ascontiguousarray(_axnmnxq, dtype="<u2").view(np.uint8).reshape(-1, _nnayzlug * 2)
-            _fduycpzwr[_vlejmb, 1:1 + _nnayzlug * 2] = _vfudonk
-            _fduycpzwr[_vlejmb, 1 + _nnayzlug * 2:1 + _nnayzlug * 2 + _ohftxb] = _bwqunxw
-            _mtoruy[_vlejmb] = 1 + _nnayzlug * 2 + _ohftxb
+            _vxuyuws = np.ascontiguousarray(_mikybpi, dtype="<u2").view(np.uint8).reshape(-1, _sloyfeabr * 2)
+            _lpwbrs[_skzeql, 1:1 + _sloyfeabr * 2] = _vxuyuws
+            _lpwbrs[_skzeql, 1 + _sloyfeabr * 2:1 + _sloyfeabr * 2 + _xbhejt] = _cabeuld
+            _oqofaatp[_skzeql] = 1 + _sloyfeabr * 2 + _xbhejt
 
 
-def _pgkgptt(_fduycpzwr, _mtoruy, _eeqvdxw, _pvuncih, _ihztaarjo, _lskqeo, _irumxz, _ehvhaps: int) -> None:
-    _tqxphfabb = _eeqvdxw.shape[1]
-    _ohftxb = (_tqxphfabb + 7) // 8
-    if np.any(_irumxz):
-        _zbmxrm = _pvuncih[_irumxz]
-        _kgkwje = _eeqvdxw[_irumxz]
-        _vkmfzzid = np.zeros((_zbmxrm.shape[0], _ohftxb), np.uint8)
-        for _bdapholbj in range(_tqxphfabb):
-            _vkmfzzid[:, _bdapholbj >> 3] |= _zbmxrm[:, _bdapholbj].astype(np.uint8) << (_bdapholbj & 7)
-        _kqiqlgupz = np.zeros((_zbmxrm.shape[0], _fduycpzwr.shape[1]), np.uint8)
-        _kqiqlgupz[:, 0] = _nbvcyrszk
-        _kqiqlgupz[:, 1:1 + _ohftxb] = _vkmfzzid
-        _ubiimmba, _mikybpi = np.nonzero(_zbmxrm)
+def _pgkgptt(_lpwbrs, _oqofaatp, _acmqoohzd, _nwujba, _wyddcjqsg, _fduycpzwr, _ohftxb, _ehvhaps: int) -> None:
+    _tqxphfabb = _acmqoohzd.shape[1]
+    _xbhejt = (_tqxphfabb + 7) // 8
+    if np.any(_ohftxb):
+        _vfbnyd = _nwujba[_ohftxb]
+        _bvuouyf = _acmqoohzd[_ohftxb]
+        _irumxz = np.zeros((_vfbnyd.shape[0], _xbhejt), np.uint8)
+        for _qfotiyyv in range(_tqxphfabb):
+            _irumxz[:, _qfotiyyv >> 3] |= _vfbnyd[:, _qfotiyyv].astype(np.uint8) << (_qfotiyyv & 7)
+        _uvwwtvc = np.zeros((_vfbnyd.shape[0], _lpwbrs.shape[1]), np.uint8)
+        _uvwwtvc[:, 0] = _nbvcyrszk
+        _uvwwtvc[:, 1:1 + _xbhejt] = _irumxz
+        _ubiimmba, _evqquzgc = np.nonzero(_vfbnyd)
         if len(_ubiimmba):
-            _zegmzrft = np.cumsum(_zbmxrm, axis=1)[_ubiimmba, _mikybpi] - 1
-            _ezdlufu = _kgkwje[_ubiimmba, _mikybpi]
-            _wjboffi = 1 + _ohftxb
+            _frtxafkow = np.cumsum(_vfbnyd, axis=1)[_ubiimmba, _evqquzgc] - 1
+            _jezsei = _bvuouyf[_ubiimmba, _evqquzgc]
+            _ailkrkhbj = 1 + _xbhejt
             if _ehvhaps == 1:
-                _kqiqlgupz[_ubiimmba, _wjboffi + _zegmzrft] = _ezdlufu.astype(np.uint8)
+                _uvwwtvc[_ubiimmba, _ailkrkhbj + _frtxafkow] = _jezsei.astype(np.uint8)
             else:
-                _kqiqlgupz[_ubiimmba, _wjboffi + _zegmzrft * 2] = _ezdlufu & 255
-                _kqiqlgupz[_ubiimmba, _wjboffi + _zegmzrft * 2 + 1] = (_ezdlufu >> 8) & 255
-        _fduycpzwr[_irumxz] = _kqiqlgupz
-        _mtoruy[_irumxz] = (1 + _ohftxb + _ihztaarjo[_irumxz] * _ehvhaps).astype(np.uint16)
-    if not np.any(_lskqeo):
+                _uvwwtvc[_ubiimmba, _ailkrkhbj + _frtxafkow * 2] = _jezsei & 255
+                _uvwwtvc[_ubiimmba, _ailkrkhbj + _frtxafkow * 2 + 1] = (_jezsei >> 8) & 255
+        _lpwbrs[_ohftxb] = _uvwwtvc
+        _oqofaatp[_ohftxb] = (1 + _xbhejt + _wyddcjqsg[_ohftxb] * _ehvhaps).astype(np.uint16)
+    if not np.any(_fduycpzwr):
         return
-    _zbmxrm = _pvuncih[_lskqeo]
-    _kgkwje = _eeqvdxw[_lskqeo]
-    _kqiqlgupz = np.zeros((_zbmxrm.shape[0], _fduycpzwr.shape[1]), np.uint8)
-    _kqiqlgupz[:, 0] = _wltpszoc
-    _kqiqlgupz[:, 1] = _ihztaarjo[_lskqeo].astype(np.uint8)
-    _ubiimmba, _mikybpi = np.nonzero(_zbmxrm)
+    _vfbnyd = _nwujba[_fduycpzwr]
+    _bvuouyf = _acmqoohzd[_fduycpzwr]
+    _uvwwtvc = np.zeros((_vfbnyd.shape[0], _lpwbrs.shape[1]), np.uint8)
+    _uvwwtvc[:, 0] = _wltpszoc
+    _uvwwtvc[:, 1] = _wyddcjqsg[_fduycpzwr].astype(np.uint8)
+    _ubiimmba, _evqquzgc = np.nonzero(_vfbnyd)
     if len(_ubiimmba):
-        _zegmzrft = np.cumsum(_zbmxrm, axis=1)[_ubiimmba, _mikybpi] - 1
-        _kpyqrygj = 1 + _ehvhaps
-        _kqiqlgupz[_ubiimmba, 2 + _zegmzrft * _kpyqrygj] = _mikybpi.astype(np.uint8)
-        _ezdlufu = _kgkwje[_ubiimmba, _mikybpi]
+        _frtxafkow = np.cumsum(_vfbnyd, axis=1)[_ubiimmba, _evqquzgc] - 1
+        _mjdabg = 1 + _ehvhaps
+        _uvwwtvc[_ubiimmba, 2 + _frtxafkow * _mjdabg] = _evqquzgc.astype(np.uint8)
+        _jezsei = _bvuouyf[_ubiimmba, _evqquzgc]
         if _ehvhaps == 1:
-            _kqiqlgupz[_ubiimmba, 3 + _zegmzrft * _kpyqrygj] = _ezdlufu.astype(np.uint8)
+            _uvwwtvc[_ubiimmba, 3 + _frtxafkow * _mjdabg] = _jezsei.astype(np.uint8)
         else:
-            _kqiqlgupz[_ubiimmba, 3 + _zegmzrft * _kpyqrygj] = _ezdlufu & 255
-            _kqiqlgupz[_ubiimmba, 4 + _zegmzrft * _kpyqrygj] = (_ezdlufu >> 8) & 255
-    _fduycpzwr[_lskqeo] = _kqiqlgupz
-    _mtoruy[_lskqeo] = (2 + _ihztaarjo[_lskqeo] * (1 + _ehvhaps)).astype(np.uint16)
+            _uvwwtvc[_ubiimmba, 3 + _frtxafkow * _mjdabg] = _jezsei & 255
+            _uvwwtvc[_ubiimmba, 4 + _frtxafkow * _mjdabg] = (_jezsei >> 8) & 255
+    _lpwbrs[_fduycpzwr] = _uvwwtvc
+    _oqofaatp[_fduycpzwr] = (2 + _wyddcjqsg[_fduycpzwr] * (1 + _ehvhaps)).astype(np.uint16)
 
 
-def _uhtzzygz(frames: np.ndarray, _wnlvmhec: int, _ehvhaps: int, _qisfjgwh: np.ndarray,
-                  _mjxenlmkd: np.ndarray | None, _eljfqfc: int) -> bytearray:
-    _zncbwpgl, _npwofh, _pmyzoizys = frames.shape
-    _lezjrw = (_pmyzoizys + _wnlvmhec - 1) // _wnlvmhec
-    _jfnbkans = (_npwofh + _wnlvmhec - 1) // _wnlvmhec
-    _wbiurvnv = _lezjrw * _jfnbkans
-    _tqxphfabb = _wnlvmhec * _wnlvmhec
-    _uuaatbvx = _mjxenlmkd[frames] if _ehvhaps == 1 else frames
-    _psqbdy = np.empty((_zncbwpgl, _wbiurvnv, _tqxphfabb), np.uint16)
-    _qauzlqknx = np.empty((_zncbwpgl, _wbiurvnv, _tqxphfabb), np.uint16)
-    for _rygmly in range(_zncbwpgl):
-        _psqbdy[_rygmly] = _vlerreaaz(_uuaatbvx[_rygmly], _wnlvmhec)
-        _qauzlqknx[_rygmly] = _vlerreaaz(frames[_rygmly], _wnlvmhec)
-    _bmboczbig, _inhepp = _tacgtmeu(_psqbdy, _lezjrw)
-    _udigmo = _ltlpddpo((_bmboczbig & _yvzrmmmmd) != 0)
-    _ryvbvk = _ltlpddpo((_bmboczbig & _ewqtuvxb) != 0)
-    _ibzwfn = _ltlpddpo((_bmboczbig & _ijaenrl) != 0)
-    _frtxafkow = _qorayc((_bmboczbig & _umbgcgofd) != 0, _inhepp)
-    _cwtwfuzht = []
-    _ezdlufu = []
-    _mikybpi = []
-    _skzeql = []
+def _uhtzzygz(frames: np.ndarray, S: int, _ehvhaps: int, _znanqy: np.ndarray,
+                  _akykmdgw: np.ndarray | None, _jebpkbt: int) -> tuple[bytearray, tuple]:
+    _rygmly, _npwofh, _lrcrrpzmg = frames.shape
+    _pynrdcu = (_lrcrrpzmg + S - 1) // S
+    _geuanaavv = (_npwofh + S - 1) // S
+    ntiles = _pynrdcu * _geuanaavv
+    _tqxphfabb = S * S
+    _kqiqlgupz = _akykmdgw[frames] if _ehvhaps == 1 else frames
+    _cgdepa = _qxengg(_kqiqlgupz, S)
+    _bmboczbig, _zdqppyeb = _tacgtmeu(_cgdepa, _pynrdcu)
+    _fvdgme = _ltlpddpo((_bmboczbig & _yvzrmmmmd) != 0)
+    _unjshnmv = _ltlpddpo((_bmboczbig & _ewqtuvxb) != 0)
+    _iauczi = _ltlpddpo((_bmboczbig & _ijaenrl) != 0)
+    _kpyqrygj = _ktqtqgwio((_bmboczbig & _umbgcgofd) != 0, _zdqppyeb)
+    _mldehxg = []
+    _jezsei = []
+    _evqquzgc = []
+    _wgqcxovdr = []
     _npepfazx = [0]
-    _xmganfndc, _mjjxtf, _xjilcm, _purxhel = _cwtwfuzht.append, _ezdlufu.append, _mikybpi.append, _skzeql.append
-    for _rygmly in range(_zncbwpgl):
-        _foowyish = memoryview(_udigmo[_rygmly])
-        _cltyifk = memoryview(_ryvbvk[_rygmly])
-        _qwhdfi = memoryview(_ibzwfn[_rygmly])
-        _vjolnnvcf = memoryview(_frtxafkow[_rygmly])
-        _vrzujg = memoryview(_inhepp[_rygmly])
-        _wjboffi = _rygmly * _wbiurvnv
-        _rpcndzmvr = _rygmly > 0
-        _mjdabg = 0
-        while _mjdabg < _wbiurvnv:
-            _tdsehfyo = _foowyish[_mjdabg] if _rpcndzmvr else 0
-            _mldehxg = _cltyifk[_mjdabg]
-            _merqspwk = _qwhdfi[_mjdabg]
-            _poewph = _vjolnnvcf[_mjdabg]
-            _qughqyac = _tdsehfyo
-            _jebpkbt = 0 if _tdsehfyo else -1
-            if _mldehxg > _qughqyac:
-                _qughqyac, _jebpkbt = _mldehxg, 1
-            if _merqspwk > _qughqyac:
-                _qughqyac, _jebpkbt = _merqspwk, 2
-            if _poewph > _qughqyac:
-                _qughqyac, _jebpkbt = _poewph, 3
-            if _jebpkbt >= 0 and _qughqyac:
-                _xmganfndc(_jebpkbt)
-                _mjjxtf(_qughqyac)
-                _xjilcm(_vrzujg[_mjdabg] if _jebpkbt == 3 else 0)
-                _mjdabg += _qughqyac
+    _uzmcstl, _mmvmtyh, _sclnyibid, _purxhel = _mldehxg.append, _jezsei.append, _evqquzgc.append, _wgqcxovdr.append
+    for f in range(_rygmly):
+        _ukldmm = memoryview(_fvdgme[f])
+        _klbgfmf = memoryview(_unjshnmv[f])
+        _fgjujq = memoryview(_iauczi[f])
+        _knirbjjlp = memoryview(_kpyqrygj[f])
+        _vjolnnvcf = memoryview(_zdqppyeb[f])
+        _ailkrkhbj = f * ntiles
+        _njvjnbjx = f > 0
+        t = 0
+        while t < ntiles:
+            _poewph = _ukldmm[t] if _njvjnbjx else 0
+            _mtoruy = _klbgfmf[t]
+            _ibzwfn = _fgjujq[t]
+            _wnuekdv = _knirbjjlp[t]
+            _cemsbmaj = _poewph
+            _tgpfsgbmq = 0 if _poewph else -1
+            if _mtoruy > _cemsbmaj:
+                _cemsbmaj, _tgpfsgbmq = _mtoruy, 1
+            if _ibzwfn > _cemsbmaj:
+                _cemsbmaj, _tgpfsgbmq = _ibzwfn, 2
+            if _wnuekdv > _cemsbmaj:
+                _cemsbmaj, _tgpfsgbmq = _wnuekdv, 3
+            if _tgpfsgbmq >= 0 and _cemsbmaj:
+                _uzmcstl(_tgpfsgbmq)
+                _mmvmtyh(_cemsbmaj)
+                _sclnyibid(_vjolnnvcf[t] if _tgpfsgbmq == 3 else 0)
+                t += _cemsbmaj
             else:
-                _xmganfndc(4)
-                _mjjxtf(_wjboffi + _mjdabg)
-                _xjilcm(0)
-                _purxhel(_wjboffi + _mjdabg)
-                _mjdabg += 1
-        _npepfazx.append(len(_cwtwfuzht))
-    _vagcuj = np.asarray(_skzeql, np.int32) if _skzeql else np.zeros(0, np.int32)
-    _tklikt = _psqbdy.reshape(_zncbwpgl * _wbiurvnv, _tqxphfabb)
-    if _vagcuj.size:
-        _uwjeui = _tklikt[_vagcuj]
-        _amznwh = np.zeros_like(_uwjeui)
-        _yjjisi = _vagcuj >= _wbiurvnv
+                _uzmcstl(4)
+                _mmvmtyh(_ailkrkhbj + t)
+                _sclnyibid(0)
+                _purxhel(_ailkrkhbj + t)
+                t += 1
+        _npepfazx.append(len(_mldehxg))
+    _inhepp = np.asarray(_wgqcxovdr, np.int32) if _wgqcxovdr else np.zeros(0, np.int32)
+    _tklikt = _cgdepa.reshape(_rygmly * ntiles, _tqxphfabb)
+    if _inhepp.size:
+        _crybazehs = _tklikt[_inhepp]
+        _zjxjnig = np.zeros_like(_crybazehs)
+        _yjjisi = _inhepp >= ntiles
         if np.any(_yjjisi):
-            _amznwh[_yjjisi] = _tklikt[_vagcuj[_yjjisi] - _wbiurvnv]
-        _fduycpzwr, _mtoruy = _irnebxlo(
-            _uwjeui, _amznwh, _yjjisi, _ehvhaps,
-            _qisfjgwh if _ehvhaps == 1 else None,
-            _qauzlqknx.reshape(_zncbwpgl * _wbiurvnv, _tqxphfabb)[_vagcuj],
+            _zjxjnig[_yjjisi] = _tklikt[_inhepp[_yjjisi] - ntiles]
+        _lpwbrs, _oqofaatp = _qereqqaoy(
+            _crybazehs, _zjxjnig, _yjjisi, _ehvhaps,
+            _znanqy if _ehvhaps == 1 else None,
+            None,
         )
-        _zegmzrft = np.empty(_zncbwpgl * _wbiurvnv, np.int32)
-        _zegmzrft[_vagcuj] = np.arange(_vagcuj.size, dtype=np.int32)
+        _frtxafkow = np.empty(_rygmly * ntiles, np.int32)
+        _frtxafkow[_inhepp] = np.arange(_inhepp.size, dtype=np.int32)
     else:
-        _fduycpzwr = np.zeros((0, 1), np.uint8)
-        _mtoruy = np.zeros(0, np.uint16)
-        _zegmzrft = None
+        _lpwbrs = np.zeros((0, 1), np.uint8)
+        _oqofaatp = np.zeros(0, np.uint16)
+        _frtxafkow = None
 
-    _mcpvjybtu = bytearray()
-    _mcpvjybtu += b"EFC1"
-    _mcpvjybtu.append(1)
-    _mcpvjybtu.append(_bhbrejner if _ehvhaps == 2 else 0)
-    _mcpvjybtu.append(_wnlvmhec)
-    _mcpvjybtu.append(0)
-    _qhwqirgoe(_mcpvjybtu, _pmyzoizys)
-    _qhwqirgoe(_mcpvjybtu, _npwofh)
-    _qhwqirgoe(_mcpvjybtu, _lezjrw * _wnlvmhec)
-    _qhwqirgoe(_mcpvjybtu, _jfnbkans * _wnlvmhec)
-    _qhwqirgoe(_mcpvjybtu, _zncbwpgl)
-    _qhwqirgoe(_mcpvjybtu, 0 if _ehvhaps == 2 else len(_qisfjgwh))
+    _ctekiux = bytearray()
+    _ctekiux += b"EFC1"
+    _ctekiux.append(1)
+    _ctekiux.append(_bhbrejner if _ehvhaps == 2 else 0)
+    _ctekiux.append(S)
+    _ctekiux.append(0)
+    _dmokcvhnc(_ctekiux, _lrcrrpzmg)
+    _dmokcvhnc(_ctekiux, _npwofh)
+    _dmokcvhnc(_ctekiux, _pynrdcu * S)
+    _dmokcvhnc(_ctekiux, _geuanaavv * S)
+    _dmokcvhnc(_ctekiux, _rygmly)
+    _dmokcvhnc(_ctekiux, 0 if _ehvhaps == 2 else len(_znanqy))
     if _ehvhaps == 1:
-        for _ctekiux in _qisfjgwh:
-            _qhwqirgoe(_mcpvjybtu, int(_ctekiux))
-    _lhpbwkwnl = len(_mcpvjybtu)
-    _mcpvjybtu.extend(b"\x00" * (_zncbwpgl * 9))
-    _gklxpaunh = len(_mcpvjybtu)
-    for _rygmly in range(_zncbwpgl):
-        _hncubpr = len(_mcpvjybtu)
-        if _rygmly == 0 and _eljfqfc >= 0:
-            _mcpvjybtu.append(_pvrnyko)
-            _mcpvjybtu.append(_eljfqfc)
-        for _vjuehi in range(_npepfazx[_rygmly], _npepfazx[_rygmly + 1]):
-            _jebpkbt = _cwtwfuzht[_vjuehi]
-            _tbklsxopv = _ezdlufu[_vjuehi]
-            if _jebpkbt == 0:
-                _mcpvjybtu.append(_yjexhmm)
-                _eieohxdm(_mcpvjybtu, _tbklsxopv)
-            elif _jebpkbt == 1:
-                _mcpvjybtu.append(_aolftdpb)
-                _eieohxdm(_mcpvjybtu, _tbklsxopv)
-            elif _jebpkbt == 2:
-                _mcpvjybtu.append(_ldrwcsb)
-                _eieohxdm(_mcpvjybtu, _tbklsxopv)
-            elif _jebpkbt == 3:
-                _mcpvjybtu.append(_cfomrienr)
-                _eieohxdm(_mcpvjybtu, _tbklsxopv)
+        for _tseapbpi in _znanqy:
+            _dmokcvhnc(_ctekiux, int(_tseapbpi))
+    _pvuncih = len(_ctekiux)
+    _ctekiux.extend(b"\x00" * (_rygmly * 9))
+    _zncbwpgl = len(_ctekiux)
+    for f in range(_rygmly):
+        _hncubpr = len(_ctekiux)
+        if f == 0 and _jebpkbt >= 0:
+            _ctekiux.append(_pvrnyko)
+            _ctekiux.append(_jebpkbt)
+        for _qkgylznaz in range(_npepfazx[f], _npepfazx[f + 1]):
+            _tgpfsgbmq = _mldehxg[_qkgylznaz]
+            _jwakiinfs = _jezsei[_qkgylznaz]
+            if _tgpfsgbmq == 0:
+                _ctekiux.append(_cfomrienr)
+                _fvhfwnqmk(_ctekiux, _jwakiinfs)
+            elif _tgpfsgbmq == 1:
+                _ctekiux.append(_yjexhmm)
+                _fvhfwnqmk(_ctekiux, _jwakiinfs)
+            elif _tgpfsgbmq == 2:
+                _ctekiux.append(_ldrwcsb)
+                _fvhfwnqmk(_ctekiux, _jwakiinfs)
+            elif _tgpfsgbmq == 3:
+                _ctekiux.append(_wnlvmhec)
+                _fvhfwnqmk(_ctekiux, _jwakiinfs)
                 if _ehvhaps == 1:
-                    _mcpvjybtu.append(_mikybpi[_vjuehi] & 255)
+                    _ctekiux.append(_evqquzgc[_qkgylznaz] & 255)
                 else:
-                    _qhwqirgoe(_mcpvjybtu, _mikybpi[_vjuehi])
+                    _dmokcvhnc(_ctekiux, _evqquzgc[_qkgylznaz])
             else:
-                _gvfmqydxt = int(_zegmzrft[_tbklsxopv])
-                _mcpvjybtu.extend(_fduycpzwr[_gvfmqydxt, :int(_mtoruy[_gvfmqydxt])])
-        _mtscsfe = _hncubpr - _gklxpaunh
-        _buecxk = len(_mcpvjybtu) - _hncubpr
-        _kuhpqhrh = _lhpbwkwnl + _rygmly * 9
-        _mcpvjybtu[_kuhpqhrh] = 1 if _rygmly else 0
-        _dmokcvhnc(_mcpvjybtu, _kuhpqhrh + 1, _mtscsfe)
-        _dmokcvhnc(_mcpvjybtu, _kuhpqhrh + 5, _buecxk)
-    return _mcpvjybtu
+                _irgfwz = int(_frtxafkow[_jwakiinfs])
+                _ctekiux.extend(_lpwbrs[_irgfwz, :int(_oqofaatp[_irgfwz])])
+        _qwaanxhsj = _hncubpr - _zncbwpgl
+        _actxwdg = len(_ctekiux) - _hncubpr
+        _ihztaarjo = _pvuncih + f * 9
+        _ctekiux[_ihztaarjo] = 1 if f else 0
+        _vjzdyew(_ctekiux, _ihztaarjo + 1, _qwaanxhsj)
+        _vjzdyew(_ctekiux, _ihztaarjo + 5, _actxwdg)
+    return _ctekiux, (_cgdepa, _fvdgme, _unjshnmv, _iauczi, _kpyqrygj, _zdqppyeb)
 
 
 def _omxcxffea(blob: bytearray) -> bytes:
-    _zncbwpgl = blob[16] | (blob[17] << 8)
-    _wcsjfna = blob[18] | (blob[19] << 8)
-    _jywtexeh = 20 + _wcsjfna * 2 + _zncbwpgl * 9
-    _vfudonk = bytes(blob[_jywtexeh:])
-    _evqquzgc = zlib.compressobj(9, zlib.DEFLATED, -15)
-    _ggdbbzy = _evqquzgc.compress(_vfudonk) + _evqquzgc.flush()
-    if not _ggdbbzy or _jywtexeh + 4 + len(_ggdbbzy) >= len(blob):
+    _rygmly = blob[16] | (blob[17] << 8)
+    pal = blob[18] | (blob[19] << 8)
+    _foowyish = 20 + pal * 2 + _rygmly * 9
+    _vxuyuws = bytes(blob[_foowyish:])
+    _hmmuonja = zlib.compressobj(9, zlib.DEFLATED, -15, 9)
+    _waabewu = _hmmuonja.compress(_vxuyuws) + _hmmuonja.flush()
+    if not _waabewu or _foowyish + 4 + len(_waabewu) >= len(blob):
         return bytes(blob)
-    _mfhfby = bytearray(blob[:_jywtexeh])
+    _mfhfby = bytearray(blob[:_foowyish])
     _mfhfby[5] |= _emubcrdl
-    _abauvt = len(_vfudonk)
-    return bytes(_mfhfby + bytes((_abauvt & 255, (_abauvt >> 8) & 255, (_abauvt >> 16) & 255, (_abauvt >> 24) & 255)) + _ggdbbzy)
+    _txaetjsn = len(_vxuyuws)
+    return bytes(_mfhfby + bytes((_txaetjsn & 255, (_txaetjsn >> 8) & 255, (_txaetjsn >> 16) & 255, (_txaetjsn >> 24) & 255)) + _waabewu)
 
 
-def _vjzdyew(_abauvt: int) -> bytes:
-    return bytes((_abauvt & 255, (_abauvt >> 8) & 255, (_abauvt >> 16) & 255, (_abauvt >> 24) & 255))
+def _eieohxdm(_txaetjsn: int) -> bytes:
+    return bytes((_txaetjsn & 255, (_txaetjsn >> 8) & 255, (_txaetjsn >> 16) & 255, (_txaetjsn >> 24) & 255))
 
 
-def _qlflyhrr(_vfudonk: bytes) -> bytes:
-    if not _vfudonk:
-        return _vjzdyew(0) + _vjzdyew(0)
-    _evqquzgc = zlib.compressobj(9, zlib.DEFLATED, -15)
-    _ggdbbzy = _evqquzgc.compress(_vfudonk) + _evqquzgc.flush()
-    if _ggdbbzy and len(_ggdbbzy) < len(_vfudonk):
-        return _vjzdyew(len(_vfudonk)) + _vjzdyew(len(_ggdbbzy)) + _ggdbbzy
-    return _vjzdyew(len(_vfudonk)) + _vjzdyew(0) + _vfudonk
+def _qlflyhrr(_vxuyuws: bytes) -> bytes:
+    if not _vxuyuws:
+        return _eieohxdm(0) + _eieohxdm(0)
+    _hmmuonja = zlib.compressobj(9, zlib.DEFLATED, -15, 9)
+    _waabewu = _hmmuonja.compress(_vxuyuws) + _hmmuonja.flush()
+    if _waabewu and len(_waabewu) < len(_vxuyuws):
+        return _eieohxdm(len(_vxuyuws)) + _eieohxdm(len(_waabewu)) + _waabewu
+    return _eieohxdm(len(_vxuyuws)) + _eieohxdm(0) + _vxuyuws
 
 
-def _sozuett(_fduycpzwr: bytes, _hmmuonja: bool):
-    if not _hmmuonja:
-        if len(_fduycpzwr) < 8:
+def _sozuett(_lpwbrs: bytes, _bnwyzps: bool):
+    if not _bnwyzps:
+        if len(_lpwbrs) < 8:
             raise ValueError("truncated predictor planes")
-        _zhweod = int.from_bytes(_fduycpzwr[0:4], "little")
-        _dcelnlczo = int.from_bytes(_fduycpzwr[4:8], "little")
-        _wjboffi = 8
-        if len(_fduycpzwr) < _wjboffi + _zhweod + _dcelnlczo:
+        _uevzim = int.from_bytes(_lpwbrs[0:4], "little")
+        _byqmuz = int.from_bytes(_lpwbrs[4:8], "little")
+        _ailkrkhbj = 8
+        if len(_lpwbrs) < _ailkrkhbj + _uevzim + _byqmuz:
             raise ValueError("truncated predictor planes")
-        _segltpfe = _fduycpzwr[_wjboffi:_wjboffi + _zhweod]
-        _hoytyofzp = _fduycpzwr[_wjboffi + _zhweod:_wjboffi + _zhweod + _dcelnlczo]
-        return _fduycpzwr[_wjboffi + _zhweod + _dcelnlczo:], _segltpfe, _hoytyofzp
+        modes = _lpwbrs[_ailkrkhbj:_ailkrkhbj + _uevzim]
+        lits = _lpwbrs[_ailkrkhbj + _uevzim:_ailkrkhbj + _uevzim + _byqmuz]
+        return _lpwbrs[_ailkrkhbj + _uevzim + _byqmuz:], modes, lits
 
-    def _uvwwtvc(_bdapholbj):
-        if _bdapholbj + 8 > len(_fduycpzwr):
+    def _jfnbkans(_qfotiyyv):
+        if _qfotiyyv + 8 > len(_lpwbrs):
             raise ValueError("truncated predictor plane")
-        _vfudonk = int.from_bytes(_fduycpzwr[_bdapholbj:_bdapholbj + 4], "little")
-        _rrgxcbxno = int.from_bytes(_fduycpzwr[_bdapholbj + 4:_bdapholbj + 8], "little")
-        _bdapholbj += 8
-        if _rrgxcbxno:
-            if _bdapholbj + _rrgxcbxno > len(_fduycpzwr):
+        _vxuyuws = int.from_bytes(_lpwbrs[_qfotiyyv:_qfotiyyv + 4], "little")
+        _ujpbref = int.from_bytes(_lpwbrs[_qfotiyyv + 4:_qfotiyyv + 8], "little")
+        _qfotiyyv += 8
+        if _ujpbref:
+            if _qfotiyyv + _ujpbref > len(_lpwbrs):
                 raise ValueError("truncated predictor plane")
-            _wyddcjqsg = zlib.decompress(_fduycpzwr[_bdapholbj:_bdapholbj + _rrgxcbxno], -15)
-            if len(_wyddcjqsg) != _vfudonk:
+            _uwjeui = zlib.decompress(_lpwbrs[_qfotiyyv:_qfotiyyv + _ujpbref], -15)
+            if len(_uwjeui) != _vxuyuws:
                 raise ValueError("predictor plane length mismatch")
-            return _wyddcjqsg, _bdapholbj + _rrgxcbxno
-        if _bdapholbj + _vfudonk > len(_fduycpzwr):
+            return _uwjeui, _qfotiyyv + _ujpbref
+        if _qfotiyyv + _vxuyuws > len(_lpwbrs):
             raise ValueError("truncated predictor plane")
-        return _fduycpzwr[_bdapholbj:_bdapholbj + _vfudonk], _bdapholbj + _vfudonk
+        return _lpwbrs[_qfotiyyv:_qfotiyyv + _vxuyuws], _qfotiyyv + _vxuyuws
 
-    _knirbjjlp, _bdapholbj = _uvwwtvc(0)
-    _segltpfe, _bdapholbj = _uvwwtvc(_bdapholbj)
-    _hoytyofzp, _mzwygp = _uvwwtvc(_bdapholbj)
-    return _knirbjjlp, _segltpfe, _hoytyofzp
-
-
-def _igjqhy(_qfotiyyv: np.ndarray, _ukldmm: int, _nwssxun: int) -> np.ndarray:
-    _npwofh, _pmyzoizys = _qfotiyyv.shape
-    if _npwofh == _ukldmm and _pmyzoizys == _nwssxun:
-        return _qfotiyyv
-    _ggdbbzy = np.empty((_ukldmm, _nwssxun), _qfotiyyv.dtype)
-    _ggdbbzy[:_npwofh, :_pmyzoizys] = _qfotiyyv
-    if _pmyzoizys < _nwssxun:
-        _ggdbbzy[:_npwofh, _pmyzoizys:] = _qfotiyyv[:, _pmyzoizys - 1:_pmyzoizys]
-    if _npwofh < _ukldmm:
-        _ggdbbzy[_npwofh:, :] = _ggdbbzy[_npwofh - 1:_npwofh, :]
-    return _ggdbbzy
+    _tyvbzqrtm, _qfotiyyv = _jfnbkans(0)
+    modes, _qfotiyyv = _jfnbkans(_qfotiyyv)
+    lits, _mzwygp = _jfnbkans(_qfotiyyv)
+    return _tyvbzqrtm, modes, lits
 
 
-def _mxzhgqp(frames: np.ndarray, _ehvhaps: int, _qisfjgwh: np.ndarray, _mjxenlmkd, _eljfqfc: int,
-                 _qkgylznaz: bytearray) -> bytes:
+def _irnebxlo(_blkebgi: np.ndarray, _wcsjfna: int, _oaeitxma: int) -> np.ndarray:
+    _npwofh, _lrcrrpzmg = _blkebgi.shape
+    if _npwofh == _wcsjfna and _lrcrrpzmg == _oaeitxma:
+        return _blkebgi
+    _waabewu = np.empty((_wcsjfna, _oaeitxma), _blkebgi.dtype)
+    _waabewu[:_npwofh, :_lrcrrpzmg] = _blkebgi
+    if _lrcrrpzmg < _oaeitxma:
+        _waabewu[:_npwofh, _lrcrrpzmg:] = _blkebgi[:, _lrcrrpzmg - 1:_lrcrrpzmg]
+    if _npwofh < _wcsjfna:
+        _waabewu[_npwofh:, :] = _waabewu[_npwofh - 1:_npwofh, :]
+    return _waabewu
 
-    _zncbwpgl, _npwofh, _pmyzoizys = frames.shape
+
+def _mxzhgqp(frames: np.ndarray, _ehvhaps: int, _znanqy: np.ndarray, _akykmdgw, _jebpkbt: int,
+                 _rrgxcbxno: bytearray, run_cache: tuple | None = None) -> bytes:
+
+    _rygmly, _npwofh, _lrcrrpzmg = frames.shape
     _ogfeyczzu = 4
-    _lezjrw = (_pmyzoizys + _ogfeyczzu - 1) // _ogfeyczzu
-    _jfnbkans = (_npwofh + _ogfeyczzu - 1) // _ogfeyczzu
-    _jyybalp = 0 if _ehvhaps == 2 else len(_qisfjgwh)
-    _jywtexeh = 20 + _jyybalp * 2 + _zncbwpgl * 9
-    _nwujba = 20 + _jyybalp * 2
-    _byqmuz = int.from_bytes(_qkgylznaz[_nwujba + 5:_nwujba + 9], "little")
-    _knirbjjlp = bytearray(_qkgylznaz[_jywtexeh:_jywtexeh + _byqmuz])
+    _pynrdcu = (_lrcrrpzmg + _ogfeyczzu - 1) // _ogfeyczzu
+    _geuanaavv = (_npwofh + _ogfeyczzu - 1) // _ogfeyczzu
+    _nialijbw = 0 if _ehvhaps == 2 else len(_znanqy)
+    _foowyish = 20 + _nialijbw * 2 + _rygmly * 9
+    _kuhpqhrh = 20 + _nialijbw * 2
+    _pjzzfvz = int.from_bytes(_rrgxcbxno[_kuhpqhrh + 5:_kuhpqhrh + 9], "little")
+    _tyvbzqrtm = bytearray(_rrgxcbxno[_foowyish:_foowyish + _pjzzfvz])
     _zztcqgmy = [0]
-    _wyethkko = [_byqmuz]
-    _dbgtsgc = _mjxenlmkd[frames] if _ehvhaps == 1 else frames
-    _ukldmm, _nwssxun = _jfnbkans * _ogfeyczzu, _lezjrw * _ogfeyczzu
-    _segltpfe = bytearray()
-    _hoytyofzp = bytearray()
-    _tqlfhkgi = _igjqhy(_dbgtsgc[0], _ukldmm, _nwssxun)
-    for _rygmly in range(1, _zncbwpgl):
-        _zdqppyeb = len(_knirbjjlp)
-        _eeqvdxw = _igjqhy(_dbgtsgc[_rygmly], _ukldmm, _nwssxun)
-        _acmqoohzd = _eeqvdxw.reshape(_jfnbkans, _ogfeyczzu, _lezjrw, _ogfeyczzu).transpose(0, 2, 1, 3)
-        _oaeitxma = _tqlfhkgi.reshape(_jfnbkans, _ogfeyczzu, _lezjrw, _ogfeyczzu).transpose(0, 2, 1, 3)
-        _ojyrueypl = np.all(_acmqoohzd == _oaeitxma, axis=(-1, -2))
-        _acicln = np.zeros(_eeqvdxw.shape, bool)
-        _acicln[:, 1:] = _eeqvdxw[:, 1:] == _eeqvdxw[:, :-1]
-        _bjvxmlkof = np.zeros(_eeqvdxw.shape, bool)
-        _bjvxmlkof[1:, :] = _eeqvdxw[1:, :] == _eeqvdxw[:-1, :]
-        mode = np.full(_eeqvdxw.shape, 3, np.uint8)
-        mode[_eeqvdxw == _tqlfhkgi] = 2
-        mode[_bjvxmlkof] = 1
-        mode[_acicln] = 0
-        _uevzim = mode.reshape(_jfnbkans, _ogfeyczzu, _lezjrw, _ogfeyczzu).transpose(0, 2, 1, 3)
-        _mjdabg = 0
-        _wbiurvnv = _lezjrw * _jfnbkans
-        while _mjdabg < _wbiurvnv:
-            if _ojyrueypl.reshape(-1)[_mjdabg]:
-                _dhjxmqhz = 1
-                while _mjdabg + _dhjxmqhz < _wbiurvnv and _ojyrueypl.reshape(-1)[_mjdabg + _dhjxmqhz]:
-                    _dhjxmqhz += 1
-                _knirbjjlp.append(_yjexhmm)
-                _eieohxdm(_knirbjjlp, _dhjxmqhz)
-                _mjdabg += _dhjxmqhz
-                continue
-            _xshoxxfb, _cgdepa = divmod(_mjdabg, _lezjrw)
-            _knirbjjlp.append(_ipwvcb)
-            _bwqunxw = 0
-            _cabeuld = _uevzim[_xshoxxfb, _cgdepa].reshape(-1)
-            _qyqszav = _acmqoohzd[_xshoxxfb, _cgdepa].reshape(-1)
-            for _bdapholbj in range(16):
-                _bwqunxw |= int(_cabeuld[_bdapholbj]) << (2 * _bdapholbj)
-                if int(_cabeuld[_bdapholbj]) == 3:
-                    _abauvt = int(_qyqszav[_bdapholbj])
+    _wyethkko = [_pjzzfvz]
+    ntiles = _pynrdcu * _geuanaavv
+    if run_cache is not None:
+        _cgdepa, _fvdgme, _unjshnmv, _iauczi, _kpyqrygj, _zdqppyeb = run_cache
+    else:
+        _dutwtl = _akykmdgw[frames] if _ehvhaps == 1 else frames
+        _cgdepa = _qxengg(_dutwtl, _ogfeyczzu)
+        _bmboczbig, _zdqppyeb = _tacgtmeu(_cgdepa, _pynrdcu)
+        _fvdgme = _ltlpddpo((_bmboczbig & _yvzrmmmmd) != 0)
+        _unjshnmv = _ltlpddpo((_bmboczbig & _ewqtuvxb) != 0)
+        _iauczi = _ltlpddpo((_bmboczbig & _ijaenrl) != 0)
+        _kpyqrygj = _ktqtqgwio((_bmboczbig & _umbgcgofd) != 0, _zdqppyeb)
+    modes = bytearray()
+    lits = bytearray()
+    _rtywytu = (np.arange(16, dtype=np.uint32) * 2)[None, :]
+    for f in range(1, _rygmly):
+        _kgkwje = len(_tyvbzqrtm)
+        _ukldmm = _fvdgme[f]
+        if int(_ukldmm[0]) == ntiles:
+            _tyvbzqrtm.append(_cfomrienr)
+            _fvhfwnqmk(_tyvbzqrtm, ntiles)
+            _zztcqgmy.append(_kgkwje)
+            _wyethkko.append(len(_tyvbzqrtm) - _kgkwje)
+            continue
+        _klbgfmf = _unjshnmv[f]
+        _fgjujq = _iauczi[f]
+        _knirbjjlp = _kpyqrygj[f]
+        _vjolnnvcf = _zdqppyeb[f]
+        t = 0
+        _nrqfmuho = 0
+        _lskqeo = []
+        _udigmo = _lskqeo.append
+        while t < ntiles:
+            _poewph = int(_ukldmm[t])
+            _mtoruy = int(_klbgfmf[t])
+            _ibzwfn = int(_fgjujq[t])
+            _wnuekdv = int(_knirbjjlp[t])
+            _cemsbmaj = _poewph
+            _tgpfsgbmq = 0 if _poewph else -1
+            if _mtoruy >= 2 and _mtoruy > _cemsbmaj:
+                _cemsbmaj, _tgpfsgbmq = _mtoruy, 1
+            if _ibzwfn >= 2 and _ibzwfn > _cemsbmaj:
+                _cemsbmaj, _tgpfsgbmq = _ibzwfn, 2
+            if _wnuekdv >= 2 and _wnuekdv > _cemsbmaj:
+                _cemsbmaj, _tgpfsgbmq = _wnuekdv, 3
+            if _tgpfsgbmq >= 0 and _cemsbmaj > 0:
+                if _nrqfmuho == 1:
+                    _tyvbzqrtm.append(_ipwvcb)
+                    _nrqfmuho = 0
+                elif _nrqfmuho >= 2:
+                    _tyvbzqrtm.append(_usvojwmv)
+                    _fvhfwnqmk(_tyvbzqrtm, _nrqfmuho)
+                    _nrqfmuho = 0
+                if _tgpfsgbmq == 0:
+                    _tyvbzqrtm.append(_cfomrienr)
+                    _fvhfwnqmk(_tyvbzqrtm, _cemsbmaj)
+                elif _tgpfsgbmq == 1:
+                    _tyvbzqrtm.append(_yjexhmm)
+                    _fvhfwnqmk(_tyvbzqrtm, _cemsbmaj)
+                elif _tgpfsgbmq == 2:
+                    _tyvbzqrtm.append(_ldrwcsb)
+                    _fvhfwnqmk(_tyvbzqrtm, _cemsbmaj)
+                else:
+                    _tyvbzqrtm.append(_wnlvmhec)
+                    _fvhfwnqmk(_tyvbzqrtm, _cemsbmaj)
+                    _tseapbpi = int(_vjolnnvcf[t])
                     if _ehvhaps == 1:
-                        _hoytyofzp.append(_abauvt & 255)
+                        _tyvbzqrtm.append(_tseapbpi & 255)
                     else:
-                        _hoytyofzp.append(_abauvt & 255)
-                        _hoytyofzp.append((_abauvt >> 8) & 255)
-            _segltpfe.extend((_bwqunxw & 255, (_bwqunxw >> 8) & 255, (_bwqunxw >> 16) & 255, (_bwqunxw >> 24) & 255))
-            _mjdabg += 1
-        _zztcqgmy.append(_zdqppyeb)
-        _wyethkko.append(len(_knirbjjlp) - _zdqppyeb)
-        _tqlfhkgi = _eeqvdxw
-    _ixigohfh = bytearray(_qkgylznaz[:_jywtexeh])
-    _ixigohfh[5] |= _qgbcnn | _emubcrdl
-    for _rygmly in range(_zncbwpgl):
-        _fgjujq = _nwujba + _rygmly * 9
-        _ixigohfh[_fgjujq] = 0 if _rygmly == 0 else 1
-        _dmokcvhnc(_ixigohfh, _fgjujq + 1, _zztcqgmy[_rygmly])
-        _dmokcvhnc(_ixigohfh, _fgjujq + 5, _wyethkko[_rygmly])
-    return bytes(_ixigohfh) + _qlflyhrr(bytes(_knirbjjlp)) + _qlflyhrr(bytes(_segltpfe)) + _qlflyhrr(bytes(_hoytyofzp))
+                        _dmokcvhnc(_tyvbzqrtm, _tseapbpi)
+                t += _cemsbmaj
+                continue
+            _nrqfmuho += 1
+            _udigmo(t)
+            t += 1
+        if _nrqfmuho == 1:
+            _tyvbzqrtm.append(_ipwvcb)
+        elif _nrqfmuho >= 2:
+            _tyvbzqrtm.append(_usvojwmv)
+            _fvhfwnqmk(_tyvbzqrtm, _nrqfmuho)
+        if _lskqeo:
+            _amznwh = np.asarray(_lskqeo, dtype=np.int32)
+            _vagcuj = _cgdepa[f, _amznwh]
+            _vrzujg = _cgdepa[f - 1, _amznwh]
+            _tdsehfyo = np.full(_vagcuj.shape, 3, dtype=np.uint8)
+            _tdsehfyo[_vagcuj == _vrzujg] = 2
+            _bjvxmlkof = np.zeros(_vagcuj.shape, dtype=np.bool_)
+            _bjvxmlkof[:, 4:] = _vagcuj[:, 4:] == _vagcuj[:, :-4]
+            _ejsgkcm = _amznwh >= _pynrdcu
+            if np.any(_ejsgkcm):
+                _bjvxmlkof[_ejsgkcm, :4] = _vagcuj[_ejsgkcm, :4] == _cgdepa[f, _amznwh[_ejsgkcm] - _pynrdcu, 12:]
+            _tdsehfyo[_bjvxmlkof] = 1
+            _acicln = np.zeros(_vagcuj.shape, dtype=np.bool_)
+            _acicln[:, 1:4] = _vagcuj[:, 1:4] == _vagcuj[:, 0:3]
+            _acicln[:, 5:8] = _vagcuj[:, 5:8] == _vagcuj[:, 4:7]
+            _acicln[:, 9:12] = _vagcuj[:, 9:12] == _vagcuj[:, 8:11]
+            _acicln[:, 13:16] = _vagcuj[:, 13:16] == _vagcuj[:, 12:15]
+            _ixigohfh = (_amznwh % _pynrdcu) != 0
+            if np.any(_ixigohfh):
+                _acicln[_ixigohfh, ::4] = _vagcuj[_ixigohfh, ::4] == _cgdepa[f, _amznwh[_ixigohfh] - 1][:, 3::4]
+            _tdsehfyo[_acicln] = 0
+            _qauzlqknx = np.all(_acicln.reshape(-1, 4, 4), axis=2)
+            _qldsorg = (~_qauzlqknx) & np.all(_bjvxmlkof.reshape(-1, 4, 4), axis=2)
+            _gvfmqydxt = (~_qauzlqknx) & (~_qldsorg) & np.all((_vagcuj == _vrzujg).reshape(-1, 4, 4), axis=2)
+            _zegmzrft = _tdsehfyo.reshape(-1, 4, 4)
+            _zegmzrft[_qldsorg] = 1
+            _zegmzrft[_gvfmqydxt] = 2
+            _orbuaurvh = np.bitwise_or.reduce(_tdsehfyo.astype(np.uint32) << _rtywytu, axis=1)
+            modes.extend(_orbuaurvh.astype("<u4").tobytes())
+            _buecxk = _vagcuj[_tdsehfyo == 3]
+            if _buecxk.size:
+                if _ehvhaps == 1:
+                    lits.extend(_buecxk.astype(np.uint8).tobytes())
+                else:
+                    lits.extend(_buecxk.astype("<u2").tobytes())
+        _zztcqgmy.append(_kgkwje)
+        _wyethkko.append(len(_tyvbzqrtm) - _kgkwje)
+    _hqqhuzdu = bytearray(_rrgxcbxno[:_foowyish])
+    _hqqhuzdu[5] |= _qgbcnn | _emubcrdl
+    for f in range(_rygmly):
+        _joqvfil = _kuhpqhrh + f * 9
+        _hqqhuzdu[_joqvfil] = 0 if f == 0 else 1
+        _vjzdyew(_hqqhuzdu, _joqvfil + 1, _zztcqgmy[f])
+        _vjzdyew(_hqqhuzdu, _joqvfil + 5, _wyethkko[f])
+    return bytes(_hqqhuzdu) + _qlflyhrr(bytes(_tyvbzqrtm)) + _qlflyhrr(bytes(modes)) + _qlflyhrr(bytes(lits))
 
 
 def dither_hold(frames: np.ndarray, color_key: int | None = None) -> np.ndarray:
 
-    _uuaatbvx = np.ascontiguousarray(frames, dtype="<u2")
-    _zncbwpgl, _npwofh, _pmyzoizys = _uuaatbvx.shape
-    _jyghohi = _uuaatbvx.copy()
-    if _zncbwpgl <= 1:
-        return _jyghohi
+    _kqiqlgupz = np.ascontiguousarray(frames, dtype="<u2")
+    _rygmly, _npwofh, _lrcrrpzmg = _kqiqlgupz.shape
+    _gazjxqcgp = _kqiqlgupz.copy()
+    if _rygmly <= 1:
+        return _gazjxqcgp
 
-    def _xbhejt(_axytzuca: np.ndarray) -> np.ndarray:
-        _znanqy = np.pad(_axytzuca, 1, mode="edge")
-        _abauvt = np.stack([_znanqy[_tembga:_tembga + _npwofh, _dtptfhpn:_dtptfhpn + _pmyzoizys] for _tembga in range(3) for _dtptfhpn in range(3)], 0)
-        _abauvt.sort(axis=0)
-        return _abauvt[4]
+    def _abaslj(_axytzuca: np.ndarray) -> np.ndarray:
+        _yuujpd = np.pad(_axytzuca, 1, mode="edge")
+        _txaetjsn = np.stack([_yuujpd[_tembga:_tembga + _npwofh, _dtptfhpn:_dtptfhpn + _lrcrrpzmg] for _tembga in range(3) for _dtptfhpn in range(3)], 0)
+        _txaetjsn.sort(axis=0)
+        return _txaetjsn[4]
 
-    _zjxjnig = _xbhejt(_uuaatbvx[0])
-    for _bdapholbj in range(1, _zncbwpgl):
-        _crybazehs = _xbhejt(_uuaatbvx[_bdapholbj])
-        _ojyrueypl = _crybazehs == _zjxjnig
+    _tqlfhkgi = _abaslj(_kqiqlgupz[0])
+    for _qfotiyyv in range(1, _rygmly):
+        _eeqvdxw = _abaslj(_kqiqlgupz[_qfotiyyv])
+        _ojyrueypl = _eeqvdxw == _tqlfhkgi
         if color_key is not None:
-            _uzmcstl = np.uint16(color_key)
-            _ojyrueypl &= _uuaatbvx[_bdapholbj] != _uzmcstl
-            _ojyrueypl &= _jyghohi[_bdapholbj - 1] != _uzmcstl
-        _jyghohi[_bdapholbj][_ojyrueypl] = _jyghohi[_bdapholbj - 1][_ojyrueypl]
-        _zjxjnig = _crybazehs
-    return _jyghohi
+            _mpyzzz = np.uint16(color_key)
+            _ojyrueypl &= _kqiqlgupz[_qfotiyyv] != _mpyzzz
+            _ojyrueypl &= _gazjxqcgp[_qfotiyyv - 1] != _mpyzzz
+        _gazjxqcgp[_qfotiyyv][_ojyrueypl] = _gazjxqcgp[_qfotiyyv - 1][_ojyrueypl]
+        _tqlfhkgi = _eeqvdxw
+    return _gazjxqcgp
 
 
 def encode_frames(frames: np.ndarray, tile: int = 4, color_key: int | None = None,
@@ -591,481 +677,488 @@ def encode_frames(frames: np.ndarray, tile: int = 4, color_key: int | None = Non
         raise ValueError("frames must be (count, height, width)")
     if hold:
         frames = dither_hold(frames, color_key)
-    _zncbwpgl, _npwofh, _pmyzoizys = (int(frames.shape[0]), int(frames.shape[1]), int(frames.shape[2]))
-    if _zncbwpgl <= 0 or _npwofh <= 0 or _pmyzoizys <= 0:
+    _rygmly, _npwofh, _lrcrrpzmg = (int(frames.shape[0]), int(frames.shape[1]), int(frames.shape[2]))
+    if _rygmly <= 0 or _npwofh <= 0 or _lrcrrpzmg <= 0:
         raise ValueError("bad geometry")
-    _qisfjgwh = np.flatnonzero(np.bincount(frames.reshape(-1), minlength=65536)).astype("<u2")
-    if _qisfjgwh.size <= 256:
+    _ezdlufu, _gklxpaunh = np.unique(frames.reshape(-1), return_index=True)
+    if _ezdlufu.size <= 256:
         _ehvhaps = 1
-        _mjxenlmkd = np.full(65536, -1, np.int16)
-        _mjxenlmkd[_qisfjgwh] = np.arange(_qisfjgwh.size, dtype=np.int16)
+        _znanqy = _ezdlufu[np.argsort(_gklxpaunh)].astype("<u2")
+        _akykmdgw = np.full(65536, -1, np.int16)
+        _akykmdgw[_znanqy] = np.arange(_znanqy.size, dtype=np.int16)
     else:
         _ehvhaps = 2
-        _qisfjgwh = np.empty(0, np.uint16)
-        _mjxenlmkd = None
-    _eljfqfc = -1
-    if _ehvhaps == 1 and color_key is not None and 0 <= int(color_key) <= 65535 and int(_mjxenlmkd[int(color_key)]) >= 0:
-        _eljfqfc = int(_mjxenlmkd[int(color_key)])
-    _segltpfe = (4, 8) if tile == 0 else (tile,)
-    _qughqyac = None
+        _znanqy = np.empty(0, np.uint16)
+        _akykmdgw = None
+    _jebpkbt = -1
+    if _ehvhaps == 1 and color_key is not None and 0 <= int(color_key) <= 65535 and int(_akykmdgw[int(color_key)]) >= 0:
+        _jebpkbt = int(_akykmdgw[int(color_key)])
+    modes = (4, 8) if tile == 0 else (tile,)
     _cemsbmaj = None
-    for _wnlvmhec in _segltpfe:
-        if _wnlvmhec not in (4, 8):
+    _ykxpejxtu = None
+    _uhcsqyev = None
+    for S in modes:
+        if S not in (4, 8):
             raise ValueError("tile must be 4, 8, or 0")
-        blob = _uhtzzygz(frames, _wnlvmhec, _ehvhaps, _qisfjgwh, _mjxenlmkd, _eljfqfc)
-        _vfudonk = bytes(blob)
-        if _qughqyac is None or len(_vfudonk) < len(_qughqyac):
-            _qughqyac = _vfudonk
-        if _wnlvmhec == 4:
-            _cemsbmaj = blob
+        blob, run_cache = _uhtzzygz(frames, S, _ehvhaps, _znanqy, _akykmdgw, _jebpkbt)
+        _vxuyuws = bytes(blob)
+        if _cemsbmaj is None or len(_vxuyuws) < len(_cemsbmaj):
+            _cemsbmaj = _vxuyuws
+        if S == 4:
+            _ykxpejxtu = blob
+            _uhcsqyev = run_cache
     if compress:
-        _qughqyac = _omxcxffea(bytearray(_qughqyac))
-        if 4 in _segltpfe and _cemsbmaj is not None and not legacy:
-            _kouwhqg = _mxzhgqp(frames, _ehvhaps, _qisfjgwh, _mjxenlmkd, _eljfqfc, _cemsbmaj)
-            if len(_kouwhqg) < len(_qughqyac):
-                _qughqyac = _kouwhqg
+        _cemsbmaj = _omxcxffea(bytearray(_cemsbmaj))
+        if 4 in modes and _ykxpejxtu is not None and not legacy:
+            _nualgj = _mxzhgqp(frames, _ehvhaps, _znanqy, _akykmdgw, _jebpkbt, _ykxpejxtu, _uhcsqyev)
+            if len(_nualgj) < len(_cemsbmaj):
+                _cemsbmaj = _nualgj
     if _ehvhaps == 2 and color_key is not None:
-        _cvmqvj = bytearray(_qughqyac)
-        _cvmqvj[7] = 1
-        _qughqyac = bytes(_cvmqvj)
-    return _qughqyac
+        _wjboffi = bytearray(_cemsbmaj)
+        _wjboffi[7] = 1
+        _cemsbmaj = bytes(_wjboffi)
+    return _cemsbmaj
 
 
-def _ktqtqgwio(_aburltus, _bdapholbj: int, _ehvhaps: int, _wcsjfna) -> tuple[int, int]:
+def _qhwqirgoe(_aburltus, _qfotiyyv: int, _ehvhaps: int, pal) -> tuple[int, int]:
     if _ehvhaps == 1:
-        return int(_wcsjfna[_aburltus[_bdapholbj]]), _bdapholbj + 1
-    return _aburltus[_bdapholbj] | (_aburltus[_bdapholbj + 1] << 8), _bdapholbj + 2
+        return int(pal[_aburltus[_qfotiyyv]]), _qfotiyyv + 1
+    return _aburltus[_qfotiyyv] | (_aburltus[_qfotiyyv + 1] << 8), _qfotiyyv + 2
 
 
-def _qereqqaoy(_tklikt, _qwaanxhsj, _tseapbpi, _pajocq, _qphodvu, _vprmqjwgh):
-    _ctekiux = (_tseapbpi, _pajocq)
-    _tklikt[_qwaanxhsj] = _ctekiux[_qphodvu & 1]
-    _tklikt[_qwaanxhsj + 1] = _ctekiux[(_qphodvu >> 1) & 1]
-    _tklikt[_qwaanxhsj + 2] = _ctekiux[(_qphodvu >> 2) & 1]
-    _tklikt[_qwaanxhsj + 3] = _ctekiux[(_qphodvu >> 3) & 1]
-    _tklikt[_qwaanxhsj + 4] = _ctekiux[(_qphodvu >> 4) & 1]
-    _tklikt[_qwaanxhsj + 5] = _ctekiux[(_qphodvu >> 5) & 1]
-    _tklikt[_qwaanxhsj + 6] = _ctekiux[(_qphodvu >> 6) & 1]
-    _tklikt[_qwaanxhsj + 7] = _ctekiux[(_qphodvu >> 7) & 1]
-    _tklikt[_qwaanxhsj + 8] = _ctekiux[_vprmqjwgh & 1]
-    _tklikt[_qwaanxhsj + 9] = _ctekiux[(_vprmqjwgh >> 1) & 1]
-    _tklikt[_qwaanxhsj + 10] = _ctekiux[(_vprmqjwgh >> 2) & 1]
-    _tklikt[_qwaanxhsj + 11] = _ctekiux[(_vprmqjwgh >> 3) & 1]
-    _tklikt[_qwaanxhsj + 12] = _ctekiux[(_vprmqjwgh >> 4) & 1]
-    _tklikt[_qwaanxhsj + 13] = _ctekiux[(_vprmqjwgh >> 5) & 1]
-    _tklikt[_qwaanxhsj + 14] = _ctekiux[(_vprmqjwgh >> 6) & 1]
-    _tklikt[_qwaanxhsj + 15] = _ctekiux[(_vprmqjwgh >> 7) & 1]
+def _tayzefe(_tklikt, _thmuwvrp, _wgvpjw, _imggcscex, _vprmqjwgh, _gwxuemlb):
+    _tseapbpi = (_wgvpjw, _imggcscex)
+    _tklikt[_thmuwvrp] = _tseapbpi[_vprmqjwgh & 1]
+    _tklikt[_thmuwvrp + 1] = _tseapbpi[(_vprmqjwgh >> 1) & 1]
+    _tklikt[_thmuwvrp + 2] = _tseapbpi[(_vprmqjwgh >> 2) & 1]
+    _tklikt[_thmuwvrp + 3] = _tseapbpi[(_vprmqjwgh >> 3) & 1]
+    _tklikt[_thmuwvrp + 4] = _tseapbpi[(_vprmqjwgh >> 4) & 1]
+    _tklikt[_thmuwvrp + 5] = _tseapbpi[(_vprmqjwgh >> 5) & 1]
+    _tklikt[_thmuwvrp + 6] = _tseapbpi[(_vprmqjwgh >> 6) & 1]
+    _tklikt[_thmuwvrp + 7] = _tseapbpi[(_vprmqjwgh >> 7) & 1]
+    _tklikt[_thmuwvrp + 8] = _tseapbpi[_gwxuemlb & 1]
+    _tklikt[_thmuwvrp + 9] = _tseapbpi[(_gwxuemlb >> 1) & 1]
+    _tklikt[_thmuwvrp + 10] = _tseapbpi[(_gwxuemlb >> 2) & 1]
+    _tklikt[_thmuwvrp + 11] = _tseapbpi[(_gwxuemlb >> 3) & 1]
+    _tklikt[_thmuwvrp + 12] = _tseapbpi[(_gwxuemlb >> 4) & 1]
+    _tklikt[_thmuwvrp + 13] = _tseapbpi[(_gwxuemlb >> 5) & 1]
+    _tklikt[_thmuwvrp + 14] = _tseapbpi[(_gwxuemlb >> 6) & 1]
+    _tklikt[_thmuwvrp + 15] = _tseapbpi[(_gwxuemlb >> 7) & 1]
 
 
-def _tayzefe(_tklikt, _qwaanxhsj, _ctekiux, _qphodvu, _vprmqjwgh, _gwxuemlb, _acuxinf):
-    _tklikt[_qwaanxhsj] = _ctekiux[_qphodvu & 3]
-    _tklikt[_qwaanxhsj + 1] = _ctekiux[(_qphodvu >> 2) & 3]
-    _tklikt[_qwaanxhsj + 2] = _ctekiux[(_qphodvu >> 4) & 3]
-    _tklikt[_qwaanxhsj + 3] = _ctekiux[(_qphodvu >> 6) & 3]
-    _tklikt[_qwaanxhsj + 4] = _ctekiux[_vprmqjwgh & 3]
-    _tklikt[_qwaanxhsj + 5] = _ctekiux[(_vprmqjwgh >> 2) & 3]
-    _tklikt[_qwaanxhsj + 6] = _ctekiux[(_vprmqjwgh >> 4) & 3]
-    _tklikt[_qwaanxhsj + 7] = _ctekiux[(_vprmqjwgh >> 6) & 3]
-    _tklikt[_qwaanxhsj + 8] = _ctekiux[_gwxuemlb & 3]
-    _tklikt[_qwaanxhsj + 9] = _ctekiux[(_gwxuemlb >> 2) & 3]
-    _tklikt[_qwaanxhsj + 10] = _ctekiux[(_gwxuemlb >> 4) & 3]
-    _tklikt[_qwaanxhsj + 11] = _ctekiux[(_gwxuemlb >> 6) & 3]
-    _tklikt[_qwaanxhsj + 12] = _ctekiux[_acuxinf & 3]
-    _tklikt[_qwaanxhsj + 13] = _ctekiux[(_acuxinf >> 2) & 3]
-    _tklikt[_qwaanxhsj + 14] = _ctekiux[(_acuxinf >> 4) & 3]
-    _tklikt[_qwaanxhsj + 15] = _ctekiux[(_acuxinf >> 6) & 3]
+def _txdrbkvqq(_tklikt, _thmuwvrp, _tseapbpi, _vprmqjwgh, _gwxuemlb, _acuxinf, _cvmqvj):
+    _tklikt[_thmuwvrp] = _tseapbpi[_vprmqjwgh & 3]
+    _tklikt[_thmuwvrp + 1] = _tseapbpi[(_vprmqjwgh >> 2) & 3]
+    _tklikt[_thmuwvrp + 2] = _tseapbpi[(_vprmqjwgh >> 4) & 3]
+    _tklikt[_thmuwvrp + 3] = _tseapbpi[(_vprmqjwgh >> 6) & 3]
+    _tklikt[_thmuwvrp + 4] = _tseapbpi[_gwxuemlb & 3]
+    _tklikt[_thmuwvrp + 5] = _tseapbpi[(_gwxuemlb >> 2) & 3]
+    _tklikt[_thmuwvrp + 6] = _tseapbpi[(_gwxuemlb >> 4) & 3]
+    _tklikt[_thmuwvrp + 7] = _tseapbpi[(_gwxuemlb >> 6) & 3]
+    _tklikt[_thmuwvrp + 8] = _tseapbpi[_acuxinf & 3]
+    _tklikt[_thmuwvrp + 9] = _tseapbpi[(_acuxinf >> 2) & 3]
+    _tklikt[_thmuwvrp + 10] = _tseapbpi[(_acuxinf >> 4) & 3]
+    _tklikt[_thmuwvrp + 11] = _tseapbpi[(_acuxinf >> 6) & 3]
+    _tklikt[_thmuwvrp + 12] = _tseapbpi[_cvmqvj & 3]
+    _tklikt[_thmuwvrp + 13] = _tseapbpi[(_cvmqvj >> 2) & 3]
+    _tklikt[_thmuwvrp + 14] = _tseapbpi[(_cvmqvj >> 4) & 3]
+    _tklikt[_thmuwvrp + 15] = _tseapbpi[(_cvmqvj >> 6) & 3]
 
 
-def _txdrbkvqq(_tklikt, _qwaanxhsj, _ctekiux, _iauczi):
-    _tklikt[_qwaanxhsj] = _ctekiux[_iauczi & 7]
-    _tklikt[_qwaanxhsj + 1] = _ctekiux[(_iauczi >> 3) & 7]
-    _tklikt[_qwaanxhsj + 2] = _ctekiux[(_iauczi >> 6) & 7]
-    _tklikt[_qwaanxhsj + 3] = _ctekiux[(_iauczi >> 9) & 7]
-    _tklikt[_qwaanxhsj + 4] = _ctekiux[(_iauczi >> 12) & 7]
-    _tklikt[_qwaanxhsj + 5] = _ctekiux[(_iauczi >> 15) & 7]
-    _tklikt[_qwaanxhsj + 6] = _ctekiux[(_iauczi >> 18) & 7]
-    _tklikt[_qwaanxhsj + 7] = _ctekiux[(_iauczi >> 21) & 7]
-    _tklikt[_qwaanxhsj + 8] = _ctekiux[(_iauczi >> 24) & 7]
-    _tklikt[_qwaanxhsj + 9] = _ctekiux[(_iauczi >> 27) & 7]
-    _tklikt[_qwaanxhsj + 10] = _ctekiux[(_iauczi >> 30) & 7]
-    _tklikt[_qwaanxhsj + 11] = _ctekiux[(_iauczi >> 33) & 7]
-    _tklikt[_qwaanxhsj + 12] = _ctekiux[(_iauczi >> 36) & 7]
-    _tklikt[_qwaanxhsj + 13] = _ctekiux[(_iauczi >> 39) & 7]
-    _tklikt[_qwaanxhsj + 14] = _ctekiux[(_iauczi >> 42) & 7]
-    _tklikt[_qwaanxhsj + 15] = _ctekiux[(_iauczi >> 45) & 7]
+def _zydrbhgib(_tklikt, _thmuwvrp, _tseapbpi, _thcido):
+    _tklikt[_thmuwvrp] = _tseapbpi[_thcido & 7]
+    _tklikt[_thmuwvrp + 1] = _tseapbpi[(_thcido >> 3) & 7]
+    _tklikt[_thmuwvrp + 2] = _tseapbpi[(_thcido >> 6) & 7]
+    _tklikt[_thmuwvrp + 3] = _tseapbpi[(_thcido >> 9) & 7]
+    _tklikt[_thmuwvrp + 4] = _tseapbpi[(_thcido >> 12) & 7]
+    _tklikt[_thmuwvrp + 5] = _tseapbpi[(_thcido >> 15) & 7]
+    _tklikt[_thmuwvrp + 6] = _tseapbpi[(_thcido >> 18) & 7]
+    _tklikt[_thmuwvrp + 7] = _tseapbpi[(_thcido >> 21) & 7]
+    _tklikt[_thmuwvrp + 8] = _tseapbpi[(_thcido >> 24) & 7]
+    _tklikt[_thmuwvrp + 9] = _tseapbpi[(_thcido >> 27) & 7]
+    _tklikt[_thmuwvrp + 10] = _tseapbpi[(_thcido >> 30) & 7]
+    _tklikt[_thmuwvrp + 11] = _tseapbpi[(_thcido >> 33) & 7]
+    _tklikt[_thmuwvrp + 12] = _tseapbpi[(_thcido >> 36) & 7]
+    _tklikt[_thmuwvrp + 13] = _tseapbpi[(_thcido >> 39) & 7]
+    _tklikt[_thmuwvrp + 14] = _tseapbpi[(_thcido >> 42) & 7]
+    _tklikt[_thmuwvrp + 15] = _tseapbpi[(_thcido >> 45) & 7]
 
 
-def _wfqagqlew(_wnuekdv: bytes, _gazjxqcgp, _wcsjfna: np.ndarray, _ehvhaps: int, _pmyzoizys: int, _npwofh: int,
-               _segltpfe: bytes | None = None, _hoytyofzp: bytes | None = None):
+def _wfqagqlew(_zbmxrm: bytes, _lhpbwkwnl, pal: np.ndarray, _ehvhaps: int, _lrcrrpzmg: int, _npwofh: int,
+               modes: bytes | None = None, lits: bytes | None = None):
 
-    _wnlvmhec = 4
-    _lezjrw = (_pmyzoizys + _wnlvmhec - 1) // _wnlvmhec
-    _jfnbkans = (_npwofh + _wnlvmhec - 1) // _wnlvmhec
-    _wbiurvnv = _lezjrw * _jfnbkans
-    _zncbwpgl = len(_gazjxqcgp)
-    _ggdbbzy = np.empty((_zncbwpgl, _npwofh, _pmyzoizys), np.uint16)
-    _eeqvdxw = np.zeros((_wbiurvnv, 16), np.uint16)
-    _tklikt = memoryview(_eeqvdxw).cast("B").cast("H")
-    _aburltus = memoryview(_wnuekdv)
-    _pwzfps = tuple(int(_abauvt) for _abauvt in _wcsjfna) if _ehvhaps == 1 else ()
+    S = 4
+    _pynrdcu = (_lrcrrpzmg + S - 1) // S
+    _geuanaavv = (_npwofh + S - 1) // S
+    ntiles = _pynrdcu * _geuanaavv
+    _rygmly = len(_lhpbwkwnl)
+    _waabewu = np.empty((_rygmly, _npwofh, _lrcrrpzmg), np.uint16)
+    _acmqoohzd = np.zeros((ntiles, 16), np.uint16)
+    _tklikt = memoryview(_acmqoohzd).cast("B").cast("H")
+    _aburltus = memoryview(_zbmxrm)
+    _kytqpjtx = tuple(int(_txaetjsn) for _txaetjsn in pal) if _ehvhaps == 1 else ()
     color_key = None
-    _addtfl = _ehvhaps == 1
-    _abaslj = memoryview(_segltpfe) if _segltpfe is not None else None
-    _unjshnmv = memoryview(_hoytyofzp) if _hoytyofzp is not None else None
-    _qlrhns = 0
-    _oqofaatp = 0
-    for _rygmly, (_mtscsfe, _buecxk) in enumerate(_gazjxqcgp):
-        _znanqy = _mtscsfe
-        _xdcfkgfu = _mtscsfe + _buecxk
-        if _znanqy < _xdcfkgfu and _aburltus[_znanqy] == _pvrnyko:
-            if not _addtfl or _znanqy + 1 >= _xdcfkgfu or _aburltus[_znanqy + 1] >= len(_pwzfps):
+    _mtscsfe = _ehvhaps == 1
+    _segltpfe = memoryview(modes) if modes is not None else None
+    _hoytyofzp = memoryview(lits) if lits is not None else None
+    _zhweod = 0
+    _dcelnlczo = 0
+    for f, (_qwaanxhsj, _actxwdg) in enumerate(_lhpbwkwnl):
+        _yuujpd = _qwaanxhsj
+        _xdcfkgfu = _qwaanxhsj + _actxwdg
+        if _yuujpd < _xdcfkgfu and _aburltus[_yuujpd] == _pvrnyko:
+            if not _mtscsfe or _yuujpd + 1 >= _xdcfkgfu or _aburltus[_yuujpd + 1] >= len(_kytqpjtx):
                 raise ValueError("bad color-key opcode")
-            color_key = _pwzfps[_aburltus[_znanqy + 1]]
-            _znanqy += 2
-        _mjdabg = 0
-        while _znanqy < _xdcfkgfu and _mjdabg < _wbiurvnv:
-            _waabewu = _aburltus[_znanqy]
-            _znanqy += 1
-            if _waabewu == _cfomrienr:
-                _dhjxmqhz, _znanqy = _fvhfwnqmk(_aburltus, _znanqy)
-                _ctekiux, _znanqy = _ktqtqgwio(_aburltus, _znanqy, _ehvhaps, _pwzfps if _addtfl else _wcsjfna)
-                _eeqvdxw[_mjdabg:_mjdabg + _dhjxmqhz] = _ctekiux
-                _mjdabg += _dhjxmqhz
-            elif _waabewu == _yjexhmm:
-                _dhjxmqhz, _znanqy = _fvhfwnqmk(_aburltus, _znanqy)
-                _mjdabg += _dhjxmqhz
-            elif _waabewu == _aolftdpb:
-                _dhjxmqhz, _znanqy = _fvhfwnqmk(_aburltus, _znanqy)
-                if _mjdabg > 0 and _dhjxmqhz:
-                    _eeqvdxw[_mjdabg:_mjdabg + _dhjxmqhz] = _eeqvdxw[_mjdabg - 1]
-                _mjdabg += _dhjxmqhz
-            elif _waabewu == _ldrwcsb:
-                _dhjxmqhz, _znanqy = _fvhfwnqmk(_aburltus, _znanqy)
-                if _mjdabg >= _lezjrw and _dhjxmqhz:
-                    if _dhjxmqhz <= _lezjrw:
-                        _eeqvdxw[_mjdabg:_mjdabg + _dhjxmqhz] = _eeqvdxw[_mjdabg - _lezjrw:_mjdabg - _lezjrw + _dhjxmqhz]
+            color_key = _kytqpjtx[_aburltus[_yuujpd + 1]]
+            _yuujpd += 2
+        t = 0
+        while _yuujpd < _xdcfkgfu and t < ntiles:
+            op = _aburltus[_yuujpd]
+            _yuujpd += 1
+            if op == _wnlvmhec:
+                _dhjxmqhz, _yuujpd = _glkcxlakr(_aburltus, _yuujpd)
+                _tseapbpi, _yuujpd = _qhwqirgoe(_aburltus, _yuujpd, _ehvhaps, _kytqpjtx if _mtscsfe else pal)
+                _acmqoohzd[t:t + _dhjxmqhz] = _tseapbpi
+                t += _dhjxmqhz
+            elif op == _cfomrienr:
+                _dhjxmqhz, _yuujpd = _glkcxlakr(_aburltus, _yuujpd)
+                t += _dhjxmqhz
+            elif op == _yjexhmm:
+                _dhjxmqhz, _yuujpd = _glkcxlakr(_aburltus, _yuujpd)
+                if t > 0 and _dhjxmqhz:
+                    _acmqoohzd[t:t + _dhjxmqhz] = _acmqoohzd[t - 1]
+                t += _dhjxmqhz
+            elif op == _ldrwcsb:
+                _dhjxmqhz, _yuujpd = _glkcxlakr(_aburltus, _yuujpd)
+                if t >= _pynrdcu and _dhjxmqhz:
+                    if _dhjxmqhz <= _pynrdcu:
+                        _acmqoohzd[t:t + _dhjxmqhz] = _acmqoohzd[t - _pynrdcu:t - _pynrdcu + _dhjxmqhz]
                     else:
-                        _uuaatbvx = _eeqvdxw[_mjdabg - _lezjrw:_mjdabg]
-                        _ukyampd = (_dhjxmqhz + _lezjrw - 1) // _lezjrw
-                        _eeqvdxw[_mjdabg:_mjdabg + _dhjxmqhz] = np.tile(_uuaatbvx, (_ukyampd, 1))[:_dhjxmqhz]
-                _mjdabg += _dhjxmqhz
-            elif _waabewu == _usvojwmv:
-                _qwaanxhsj = _mjdabg * 16
-                if _addtfl:
-                    for _bdapholbj in range(16):
-                        _tklikt[_qwaanxhsj + _bdapholbj] = _pwzfps[_aburltus[_znanqy]]
-                        _znanqy += 1
+                        _kqiqlgupz = _acmqoohzd[t - _pynrdcu:t]
+                        _inpoatn = (_dhjxmqhz + _pynrdcu - 1) // _pynrdcu
+                        _acmqoohzd[t:t + _dhjxmqhz] = np.tile(_kqiqlgupz, (_inpoatn, 1))[:_dhjxmqhz]
+                t += _dhjxmqhz
+            elif op == _aolftdpb:
+                _thmuwvrp = t * 16
+                if _mtscsfe:
+                    for _qfotiyyv in range(16):
+                        _tklikt[_thmuwvrp + _qfotiyyv] = _kytqpjtx[_aburltus[_yuujpd]]
+                        _yuujpd += 1
                 else:
-                    for _bdapholbj in range(16):
-                        _tklikt[_qwaanxhsj + _bdapholbj] = _aburltus[_znanqy] | (_aburltus[_znanqy + 1] << 8)
-                        _znanqy += 2
-                _mjdabg += 1
-            elif _waabewu == _ljhzfwyhc:
-                if _addtfl:
-                    _glkcxlakr = _pwzfps[_aburltus[_znanqy]]
-                    _ibaaxq = _pwzfps[_aburltus[_znanqy + 1]]
-                    _znanqy += 2
+                    for _qfotiyyv in range(16):
+                        _tklikt[_thmuwvrp + _qfotiyyv] = _aburltus[_yuujpd] | (_aburltus[_yuujpd + 1] << 8)
+                        _yuujpd += 2
+                t += 1
+            elif op == _ljhzfwyhc:
+                if _mtscsfe:
+                    _owamkqtjq = _kytqpjtx[_aburltus[_yuujpd]]
+                    _qphodvu = _kytqpjtx[_aburltus[_yuujpd + 1]]
+                    _yuujpd += 2
                 else:
-                    _glkcxlakr = _aburltus[_znanqy] | (_aburltus[_znanqy + 1] << 8)
-                    _znanqy += 2
-                    _ibaaxq = _aburltus[_znanqy] | (_aburltus[_znanqy + 1] << 8)
-                    _znanqy += 2
-                _qereqqaoy(_tklikt, _mjdabg * 16, _glkcxlakr, _ibaaxq, _aburltus[_znanqy], _aburltus[_znanqy + 1])
-                _znanqy += 2
-                _mjdabg += 1
-            elif _waabewu == _qpkxojtc:
-                if _addtfl:
-                    _tseapbpi, _pajocq, _hppmafap, _akykmdgw = _pwzfps[_aburltus[_znanqy]], _pwzfps[_aburltus[_znanqy + 1]], _pwzfps[_aburltus[_znanqy + 2]], _pwzfps[_aburltus[_znanqy + 3]]
-                    _znanqy += 4
+                    _owamkqtjq = _aburltus[_yuujpd] | (_aburltus[_yuujpd + 1] << 8)
+                    _yuujpd += 2
+                    _qphodvu = _aburltus[_yuujpd] | (_aburltus[_yuujpd + 1] << 8)
+                    _yuujpd += 2
+                _tayzefe(_tklikt, t * 16, _owamkqtjq, _qphodvu, _aburltus[_yuujpd], _aburltus[_yuujpd + 1])
+                _yuujpd += 2
+                t += 1
+            elif op == _qpkxojtc:
+                if _mtscsfe:
+                    _wgvpjw, _imggcscex, _mjxenlmkd, _xjilcm = _kytqpjtx[_aburltus[_yuujpd]], _kytqpjtx[_aburltus[_yuujpd + 1]], _kytqpjtx[_aburltus[_yuujpd + 2]], _kytqpjtx[_aburltus[_yuujpd + 3]]
+                    _yuujpd += 4
                 else:
-                    _tseapbpi = _aburltus[_znanqy] | (_aburltus[_znanqy + 1] << 8)
-                    _pajocq = _aburltus[_znanqy + 2] | (_aburltus[_znanqy + 3] << 8)
-                    _hppmafap = _aburltus[_znanqy + 4] | (_aburltus[_znanqy + 5] << 8)
-                    _akykmdgw = _aburltus[_znanqy + 6] | (_aburltus[_znanqy + 7] << 8)
-                    _znanqy += 8
-                _tayzefe(_tklikt, _mjdabg * 16, (_tseapbpi, _pajocq, _hppmafap, _akykmdgw), _aburltus[_znanqy], _aburltus[_znanqy + 1], _aburltus[_znanqy + 2], _aburltus[_znanqy + 3])
-                _znanqy += 4
-                _mjdabg += 1
-            elif _waabewu == _qnfyke:
-                if _addtfl:
-                    _mikybpi = tuple(_pwzfps[_aburltus[_znanqy + _bdapholbj]] for _bdapholbj in range(8))
-                    _znanqy += 8
+                    _wgvpjw = _aburltus[_yuujpd] | (_aburltus[_yuujpd + 1] << 8)
+                    _imggcscex = _aburltus[_yuujpd + 2] | (_aburltus[_yuujpd + 3] << 8)
+                    _mjxenlmkd = _aburltus[_yuujpd + 4] | (_aburltus[_yuujpd + 5] << 8)
+                    _xjilcm = _aburltus[_yuujpd + 6] | (_aburltus[_yuujpd + 7] << 8)
+                    _yuujpd += 8
+                _txdrbkvqq(_tklikt, t * 16, (_wgvpjw, _imggcscex, _mjxenlmkd, _xjilcm), _aburltus[_yuujpd], _aburltus[_yuujpd + 1], _aburltus[_yuujpd + 2], _aburltus[_yuujpd + 3])
+                _yuujpd += 4
+                t += 1
+            elif op == _qnfyke:
+                if _mtscsfe:
+                    _evqquzgc = tuple(_kytqpjtx[_aburltus[_yuujpd + _qfotiyyv]] for _qfotiyyv in range(8))
+                    _yuujpd += 8
                 else:
-                    _mikybpi = tuple(_aburltus[_znanqy + 2 * _bdapholbj] | (_aburltus[_znanqy + 2 * _bdapholbj + 1] << 8) for _bdapholbj in range(8))
-                    _znanqy += 16
-                _iauczi = int.from_bytes(_aburltus[_znanqy:_znanqy + 6], "little")
-                _txdrbkvqq(_tklikt, _mjdabg * 16, _mikybpi, _iauczi)
-                _znanqy += 6
-                _mjdabg += 1
-            elif _waabewu == _wltpszoc:
-                _sloyfeabr = _aburltus[_znanqy]
-                _znanqy += 1
-                _qwaanxhsj = _mjdabg * 16
-                for _nzukczx in range(_sloyfeabr):
-                    _nrqfmuho = _aburltus[_znanqy]
-                    _znanqy += 1
-                    _ctekiux, _znanqy = _ktqtqgwio(_aburltus, _znanqy, _ehvhaps, _pwzfps if _addtfl else _wcsjfna)
-                    _tklikt[_qwaanxhsj + _nrqfmuho] = _ctekiux
-                _mjdabg += 1
-            elif _waabewu == _nbvcyrszk:
-                _oeiqpgsi = _aburltus[_znanqy] | (_aburltus[_znanqy + 1] << 8)
-                _znanqy += 2
-                _qwaanxhsj = _mjdabg * 16
-                _ykxpejxtu = 1
-                for _bdapholbj in range(16):
-                    if _oeiqpgsi & _ykxpejxtu:
-                        _ctekiux, _znanqy = _ktqtqgwio(_aburltus, _znanqy, _ehvhaps, _pwzfps if _addtfl else _wcsjfna)
-                        _tklikt[_qwaanxhsj + _bdapholbj] = _ctekiux
-                    _ykxpejxtu <<= 1
-                _mjdabg += 1
-            elif _waabewu == _ipwvcb:
-                if _abaslj is None or _unjshnmv is None or _qlrhns + 4 > len(_abaslj):
+                    _evqquzgc = tuple(_aburltus[_yuujpd + 2 * _qfotiyyv] | (_aburltus[_yuujpd + 2 * _qfotiyyv + 1] << 8) for _qfotiyyv in range(8))
+                    _yuujpd += 16
+                _thcido = int.from_bytes(_aburltus[_yuujpd:_yuujpd + 6], "little")
+                _zydrbhgib(_tklikt, t * 16, _evqquzgc, _thcido)
+                _yuujpd += 6
+                t += 1
+            elif op == _wltpszoc:
+                _eljfqfc = _aburltus[_yuujpd]
+                _yuujpd += 1
+                _thmuwvrp = t * 16
+                for _nzukczx in range(_eljfqfc):
+                    _pwzfps = _aburltus[_yuujpd]
+                    _yuujpd += 1
+                    _tseapbpi, _yuujpd = _qhwqirgoe(_aburltus, _yuujpd, _ehvhaps, _kytqpjtx if _mtscsfe else pal)
+                    _tklikt[_thmuwvrp + _pwzfps] = _tseapbpi
+                t += 1
+            elif op == _nbvcyrszk:
+                _vkmfzzid = _aburltus[_yuujpd] | (_aburltus[_yuujpd + 1] << 8)
+                _yuujpd += 2
+                _thmuwvrp = t * 16
+                _qyqszav = 1
+                for _qfotiyyv in range(16):
+                    if _vkmfzzid & _qyqszav:
+                        _tseapbpi, _yuujpd = _qhwqirgoe(_aburltus, _yuujpd, _ehvhaps, _kytqpjtx if _mtscsfe else pal)
+                        _tklikt[_thmuwvrp + _qfotiyyv] = _tseapbpi
+                    _qyqszav <<= 1
+                t += 1
+            elif op == _ipwvcb or op == _usvojwmv:
+                _dhjxmqhz = 1
+                if op == _usvojwmv:
+                    _dhjxmqhz, _yuujpd = _glkcxlakr(_aburltus, _yuujpd)
+                if _segltpfe is None or _hoytyofzp is None or _zhweod + 4 * _dhjxmqhz > len(_segltpfe):
                     raise ValueError("truncated predictor modes")
-                _bwqunxw = (_abaslj[_qlrhns] | (_abaslj[_qlrhns + 1] << 8) |
-                        (_abaslj[_qlrhns + 2] << 16) | (_abaslj[_qlrhns + 3] << 24))
-                _qlrhns += 4
-                _xshoxxfb, _cgdepa = divmod(_mjdabg, _lezjrw)
-                tile = _eeqvdxw[_mjdabg]
-                for _bdapholbj in range(16):
-                    mode = (_bwqunxw >> (2 * _bdapholbj)) & 3
-                    if mode == 2:
-                        continue
-                    if mode == 0:
-                        if _bdapholbj & 3:
-                            tile[_bdapholbj] = tile[_bdapholbj - 1]
-                        elif _cgdepa:
-                            tile[_bdapholbj] = _eeqvdxw[_mjdabg - 1][_bdapholbj + 3]
+                for _tbdaserd in range(_dhjxmqhz):
+                    _cabeuld = (_segltpfe[_zhweod] | (_segltpfe[_zhweod + 1] << 8) |
+                            (_segltpfe[_zhweod + 2] << 16) | (_segltpfe[_zhweod + 3] << 24))
+                    _zhweod += 4
+                    _mjjxtf, _abauvt = divmod(t, _pynrdcu)
+                    tile = _acmqoohzd[t]
+                    for _qfotiyyv in range(16):
+                        mode = (_cabeuld >> (2 * _qfotiyyv)) & 3
+                        if mode == 2:
+                            continue
+                        if mode == 0:
+                            if _qfotiyyv & 3:
+                                tile[_qfotiyyv] = tile[_qfotiyyv - 1]
+                            elif _abauvt:
+                                tile[_qfotiyyv] = _acmqoohzd[t - 1][_qfotiyyv + 3]
+                            else:
+                                raise ValueError("predictor left edge")
+                        elif mode == 1:
+                            if _qfotiyyv >= 4:
+                                tile[_qfotiyyv] = tile[_qfotiyyv - 4]
+                            elif _mjjxtf:
+                                tile[_qfotiyyv] = _acmqoohzd[t - _pynrdcu][_qfotiyyv + 12]
+                            else:
+                                raise ValueError("predictor top edge")
                         else:
-                            raise ValueError("predictor left edge")
-                    elif mode == 1:
-                        if _bdapholbj >= 4:
-                            tile[_bdapholbj] = tile[_bdapholbj - 4]
-                        elif _xshoxxfb:
-                            tile[_bdapholbj] = _eeqvdxw[_mjdabg - _lezjrw][_bdapholbj + 12]
-                        else:
-                            raise ValueError("predictor top edge")
-                    else:
-                        if _addtfl:
-                            if _oqofaatp >= len(_unjshnmv) or _unjshnmv[_oqofaatp] >= len(_pwzfps):
-                                raise ValueError("truncated predictor literal")
-                            tile[_bdapholbj] = _pwzfps[_unjshnmv[_oqofaatp]]
-                            _oqofaatp += 1
-                        else:
-                            if _oqofaatp + 2 > len(_unjshnmv):
-                                raise ValueError("truncated predictor literal")
-                            tile[_bdapholbj] = _unjshnmv[_oqofaatp] | (_unjshnmv[_oqofaatp + 1] << 8)
-                            _oqofaatp += 2
-                _mjdabg += 1
+                            if _mtscsfe:
+                                if _dcelnlczo >= len(_hoytyofzp) or _hoytyofzp[_dcelnlczo] >= len(_kytqpjtx):
+                                    raise ValueError("truncated predictor literal")
+                                tile[_qfotiyyv] = _kytqpjtx[_hoytyofzp[_dcelnlczo]]
+                                _dcelnlczo += 1
+                            else:
+                                if _dcelnlczo + 2 > len(_hoytyofzp):
+                                    raise ValueError("truncated predictor literal")
+                                tile[_qfotiyyv] = _hoytyofzp[_dcelnlczo] | (_hoytyofzp[_dcelnlczo + 1] << 8)
+                                _dcelnlczo += 2
+                    t += 1
             else:
                 raise ValueError(f"unknown opcode {op:#x} in frame {f}")
-        if _mjdabg != _wbiurvnv:
+        if t != ntiles:
             raise ValueError(f"frame {f} covered {t} tiles, expected {ntiles}")
-        _qfotiyyv = _eeqvdxw.reshape(_jfnbkans, _lezjrw, _wnlvmhec, _wnlvmhec).transpose(0, 2, 1, 3).reshape(_jfnbkans * _wnlvmhec, _lezjrw * _wnlvmhec)
-        _ggdbbzy[_rygmly] = _qfotiyyv[:_npwofh, :_pmyzoizys]
-    return _ggdbbzy, color_key
+        _blkebgi = _acmqoohzd.reshape(_geuanaavv, _pynrdcu, S, S).transpose(0, 2, 1, 3).reshape(_geuanaavv * S, _pynrdcu * S)
+        _waabewu[f] = _blkebgi[:_npwofh, :_lrcrrpzmg]
+    return _waabewu, color_key
 
 
-def _pjcedxkxi(_wnuekdv: bytes, _gazjxqcgp, _wcsjfna: np.ndarray, _ehvhaps: int, _pmyzoizys: int, _npwofh: int, _wnlvmhec: int):
-    _lezjrw = (_pmyzoizys + _wnlvmhec - 1) // _wnlvmhec
-    _jfnbkans = (_npwofh + _wnlvmhec - 1) // _wnlvmhec
-    _txaetjsn, _hqqhuzdu = _lezjrw * _wnlvmhec, _jfnbkans * _wnlvmhec
-    _wbiurvnv = _lezjrw * _jfnbkans
-    _tqxphfabb = _wnlvmhec * _wnlvmhec
-    _zncbwpgl = len(_gazjxqcgp)
-    _ggdbbzy = np.empty((_zncbwpgl, _npwofh, _pmyzoizys), np.uint16)
-    _eeqvdxw = np.zeros((_wbiurvnv, _tqxphfabb), np.uint16)
-    _aburltus = memoryview(_wnuekdv)
+def _pjcedxkxi(_zbmxrm: bytes, _lhpbwkwnl, pal: np.ndarray, _ehvhaps: int, _lrcrrpzmg: int, _npwofh: int, S: int):
+    _pynrdcu = (_lrcrrpzmg + S - 1) // S
+    _geuanaavv = (_npwofh + S - 1) // S
+    _isyazmo, _dbgtsgc = _pynrdcu * S, _geuanaavv * S
+    ntiles = _pynrdcu * _geuanaavv
+    _tqxphfabb = S * S
+    _rygmly = len(_lhpbwkwnl)
+    _waabewu = np.empty((_rygmly, _npwofh, _lrcrrpzmg), np.uint16)
+    _acmqoohzd = np.zeros((ntiles, _tqxphfabb), np.uint16)
+    _aburltus = memoryview(_zbmxrm)
     color_key = None
-    for _rygmly, (_mtscsfe, _buecxk) in enumerate(_gazjxqcgp):
-        _znanqy = _mtscsfe
-        _xdcfkgfu = _mtscsfe + _buecxk
-        if _znanqy < _xdcfkgfu and _aburltus[_znanqy] == _pvrnyko:
-            if _ehvhaps != 1 or _znanqy + 1 >= _xdcfkgfu or _aburltus[_znanqy + 1] >= len(_wcsjfna):
+    for f, (_qwaanxhsj, _actxwdg) in enumerate(_lhpbwkwnl):
+        _yuujpd = _qwaanxhsj
+        _xdcfkgfu = _qwaanxhsj + _actxwdg
+        if _yuujpd < _xdcfkgfu and _aburltus[_yuujpd] == _pvrnyko:
+            if _ehvhaps != 1 or _yuujpd + 1 >= _xdcfkgfu or _aburltus[_yuujpd + 1] >= len(pal):
                 raise ValueError("bad color-key opcode")
-            color_key = int(_wcsjfna[_aburltus[_znanqy + 1]])
-            _znanqy += 2
-        _mjdabg = 0
-        while _znanqy < _xdcfkgfu and _mjdabg < _wbiurvnv:
-            _waabewu = _aburltus[_znanqy]
-            _znanqy += 1
-            if _waabewu == _cfomrienr:
-                _dhjxmqhz, _znanqy = _fvhfwnqmk(_aburltus, _znanqy)
-                _ctekiux, _znanqy = _ktqtqgwio(_aburltus, _znanqy, _ehvhaps, _wcsjfna)
-                _eeqvdxw[_mjdabg:_mjdabg + _dhjxmqhz] = _ctekiux
-                _mjdabg += _dhjxmqhz
-            elif _waabewu == _yjexhmm:
-                _dhjxmqhz, _znanqy = _fvhfwnqmk(_aburltus, _znanqy)
-                _mjdabg += _dhjxmqhz
-            elif _waabewu == _aolftdpb:
-                _dhjxmqhz, _znanqy = _fvhfwnqmk(_aburltus, _znanqy)
+            color_key = int(pal[_aburltus[_yuujpd + 1]])
+            _yuujpd += 2
+        t = 0
+        while _yuujpd < _xdcfkgfu and t < ntiles:
+            op = _aburltus[_yuujpd]
+            _yuujpd += 1
+            if op == _wnlvmhec:
+                _dhjxmqhz, _yuujpd = _glkcxlakr(_aburltus, _yuujpd)
+                _tseapbpi, _yuujpd = _qhwqirgoe(_aburltus, _yuujpd, _ehvhaps, pal)
+                _acmqoohzd[t:t + _dhjxmqhz] = _tseapbpi
+                t += _dhjxmqhz
+            elif op == _cfomrienr:
+                _dhjxmqhz, _yuujpd = _glkcxlakr(_aburltus, _yuujpd)
+                t += _dhjxmqhz
+            elif op == _yjexhmm:
+                _dhjxmqhz, _yuujpd = _glkcxlakr(_aburltus, _yuujpd)
                 for _tbdaserd in range(_dhjxmqhz):
-                    if _mjdabg > 0:
-                        _eeqvdxw[_mjdabg] = _eeqvdxw[_mjdabg - 1]
-                    _mjdabg += 1
-            elif _waabewu == _ldrwcsb:
-                _dhjxmqhz, _znanqy = _fvhfwnqmk(_aburltus, _znanqy)
+                    if t > 0:
+                        _acmqoohzd[t] = _acmqoohzd[t - 1]
+                    t += 1
+            elif op == _ldrwcsb:
+                _dhjxmqhz, _yuujpd = _glkcxlakr(_aburltus, _yuujpd)
                 for _tbdaserd in range(_dhjxmqhz):
-                    if _mjdabg >= _lezjrw:
-                        _eeqvdxw[_mjdabg] = _eeqvdxw[_mjdabg - _lezjrw]
-                    _mjdabg += 1
-            elif _waabewu == _usvojwmv:
-                _gvfmqydxt = _eeqvdxw[_mjdabg]
-                for _bdapholbj in range(_tqxphfabb):
-                    _gvfmqydxt[_bdapholbj], _znanqy = _ktqtqgwio(_aburltus, _znanqy, _ehvhaps, _wcsjfna)
-                _mjdabg += 1
-            elif _waabewu in (_ljhzfwyhc, _qpkxojtc, _qnfyke):
-                _xxpizc = 1 if _waabewu == _ljhzfwyhc else 2 if _waabewu == _qpkxojtc else 3
-                _nnayzlug = 1 << _xxpizc
-                _pjzzfvz = [0] * _nnayzlug
-                for _njvjnbjx in range(_nnayzlug):
-                    _pjzzfvz[_njvjnbjx], _znanqy = _ktqtqgwio(_aburltus, _znanqy, _ehvhaps, _wcsjfna)
-                _qijusvkx = (_tqxphfabb * _xxpizc + 7) >> 3
-                _klbgfmf = _aburltus[_znanqy:_znanqy + _qijusvkx]
-                _znanqy += _qijusvkx
-                _gvfmqydxt = _eeqvdxw[_mjdabg]
-                for _bdapholbj in range(_tqxphfabb):
-                    _uhjprvmdf = 0
-                    _ykxpejxtu = _bdapholbj * _xxpizc
-                    for _ibaaxq in range(_xxpizc):
-                        _iaozcxqrc = _ykxpejxtu + _ibaaxq
-                        if _klbgfmf[_iaozcxqrc >> 3] & (1 << (_iaozcxqrc & 7)):
-                            _uhjprvmdf |= 1 << _ibaaxq
-                    _gvfmqydxt[_bdapholbj] = _pjzzfvz[_uhjprvmdf]
-                _mjdabg += 1
-            elif _waabewu == _wltpszoc:
-                _sloyfeabr = _aburltus[_znanqy]
-                _znanqy += 1
-                _gvfmqydxt = _eeqvdxw[_mjdabg]
-                for _tbdaserd in range(_sloyfeabr):
-                    _nrqfmuho = _aburltus[_znanqy]
-                    _znanqy += 1
-                    _gvfmqydxt[_nrqfmuho], _znanqy = _ktqtqgwio(_aburltus, _znanqy, _ehvhaps, _wcsjfna)
-                _mjdabg += 1
-            elif _waabewu == _nbvcyrszk:
-                _qijusvkx = (_tqxphfabb + 7) >> 3
-                _klbgfmf = _aburltus[_znanqy:_znanqy + _qijusvkx]
-                _znanqy += _qijusvkx
-                _gvfmqydxt = _eeqvdxw[_mjdabg]
-                for _bdapholbj in range(_tqxphfabb):
-                    if _klbgfmf[_bdapholbj >> 3] & (1 << (_bdapholbj & 7)):
-                        _gvfmqydxt[_bdapholbj], _znanqy = _ktqtqgwio(_aburltus, _znanqy, _ehvhaps, _wcsjfna)
-                _mjdabg += 1
+                    if t >= _pynrdcu:
+                        _acmqoohzd[t] = _acmqoohzd[t - _pynrdcu]
+                    t += 1
+            elif op == _aolftdpb:
+                _irgfwz = _acmqoohzd[t]
+                for _qfotiyyv in range(_tqxphfabb):
+                    _irgfwz[_qfotiyyv], _yuujpd = _qhwqirgoe(_aburltus, _yuujpd, _ehvhaps, pal)
+                t += 1
+            elif op in (_ljhzfwyhc, _qpkxojtc, _qnfyke):
+                _hxyghxuo = 1 if op == _ljhzfwyhc else 2 if op == _qpkxojtc else 3
+                _sloyfeabr = 1 << _hxyghxuo
+                _oeiqpgsi = [0] * _sloyfeabr
+                for _xmganfndc in range(_sloyfeabr):
+                    _oeiqpgsi[_xmganfndc], _yuujpd = _qhwqirgoe(_aburltus, _yuujpd, _ehvhaps, pal)
+                _nqlbephtu = (_tqxphfabb * _hxyghxuo + 7) >> 3
+                _ulorqs = _aburltus[_yuujpd:_yuujpd + _nqlbephtu]
+                _yuujpd += _nqlbephtu
+                _irgfwz = _acmqoohzd[t]
+                for _qfotiyyv in range(_tqxphfabb):
+                    _cgqzprh = 0
+                    _qyqszav = _qfotiyyv * _hxyghxuo
+                    for _qphodvu in range(_hxyghxuo):
+                        _xxpizc = _qyqszav + _qphodvu
+                        if _ulorqs[_xxpizc >> 3] & (1 << (_xxpizc & 7)):
+                            _cgqzprh |= 1 << _qphodvu
+                    _irgfwz[_qfotiyyv] = _oeiqpgsi[_cgqzprh]
+                t += 1
+            elif op == _wltpszoc:
+                _eljfqfc = _aburltus[_yuujpd]
+                _yuujpd += 1
+                _irgfwz = _acmqoohzd[t]
+                for _tbdaserd in range(_eljfqfc):
+                    _pwzfps = _aburltus[_yuujpd]
+                    _yuujpd += 1
+                    _irgfwz[_pwzfps], _yuujpd = _qhwqirgoe(_aburltus, _yuujpd, _ehvhaps, pal)
+                t += 1
+            elif op == _nbvcyrszk:
+                _nqlbephtu = (_tqxphfabb + 7) >> 3
+                _ulorqs = _aburltus[_yuujpd:_yuujpd + _nqlbephtu]
+                _yuujpd += _nqlbephtu
+                _irgfwz = _acmqoohzd[t]
+                for _qfotiyyv in range(_tqxphfabb):
+                    if _ulorqs[_qfotiyyv >> 3] & (1 << (_qfotiyyv & 7)):
+                        _irgfwz[_qfotiyyv], _yuujpd = _qhwqirgoe(_aburltus, _yuujpd, _ehvhaps, pal)
+                t += 1
             else:
                 raise ValueError(f"unknown opcode {op:#x} in frame {f}")
-        if _mjdabg != _wbiurvnv:
+        if t != ntiles:
             raise ValueError(f"frame {f} covered {t} tiles, expected {ntiles}")
-        _qfotiyyv = _eeqvdxw.reshape(_jfnbkans, _lezjrw, _wnlvmhec, _wnlvmhec).transpose(0, 2, 1, 3).reshape(_hqqhuzdu, _txaetjsn)
-        _ggdbbzy[_rygmly] = _qfotiyyv[:_npwofh, :_pmyzoizys]
-    return _ggdbbzy, color_key
+        _blkebgi = _acmqoohzd.reshape(_geuanaavv, _pynrdcu, S, S).transpose(0, 2, 1, 3).reshape(_dbgtsgc, _isyazmo)
+        _waabewu[f] = _blkebgi[:_npwofh, :_lrcrrpzmg]
+    return _waabewu, color_key
 
 
-def _yqjucw(_wnuekdv: bytes, _gazjxqcgp, _wcsjfna: np.ndarray, _ehvhaps: int, _pmyzoizys: int, _npwofh: int, _wnlvmhec: int,
-                   _segltpfe: bytes | None = None, _hoytyofzp: bytes | None = None):
-    if _wnlvmhec == 4:
-        return _wfqagqlew(_wnuekdv, _gazjxqcgp, _wcsjfna, _ehvhaps, _pmyzoizys, _npwofh, _segltpfe, _hoytyofzp)
-    return _pjcedxkxi(_wnuekdv, _gazjxqcgp, _wcsjfna, _ehvhaps, _pmyzoizys, _npwofh, _wnlvmhec)
+def _yqjucw(_zbmxrm: bytes, _lhpbwkwnl, pal: np.ndarray, _ehvhaps: int, _lrcrrpzmg: int, _npwofh: int, S: int,
+                   modes: bytes | None = None, lits: bytes | None = None):
+    if S == 4:
+        return _wfqagqlew(_zbmxrm, _lhpbwkwnl, pal, _ehvhaps, _lrcrrpzmg, _npwofh, modes, lits)
+    return _pjcedxkxi(_zbmxrm, _lhpbwkwnl, pal, _ehvhaps, _lrcrrpzmg, _npwofh, S)
 
 
-def _zydrbhgib(frames: np.ndarray, _nialijbw: int, _yuujpd: int,
-              color_key: int | None, _kytqpjtx: int = 0) -> np.ndarray:
+def _qorayc(frames: np.ndarray, _ggdbbzy: int, _wcxbcs: int,
+              color_key: int | None, output_tile: int = 0) -> np.ndarray:
 
-    _xaazipig, _dutwtl, _txugak = frames.shape
+    _xaazipig, _txugak, _rpcndzmvr = frames.shape
 
-    def _joqvfil(_dzyugjk: int, _blkebgi: int):
-        if _kytqpjtx:
-            _nrqfmuho = np.arange(_dzyugjk, dtype=np.int32)
-            _actxwdg = _nrqfmuho % _kytqpjtx
-            _krnite = np.array(
-                [(_bdapholbj * (_kytqpjtx - 1) + 1) // 3 for _bdapholbj in range(4)],
+    def _ibaaxq(_grvcywmd: int, _vlftjcgbz: int):
+        if output_tile:
+            _pwzfps = np.arange(_grvcywmd, dtype=np.int32)
+            _cltyifk = _pwzfps % output_tile
+            _qwhdfi = np.array(
+                [(_qfotiyyv * (output_tile - 1) + 1) // 3 for _qfotiyyv in range(4)],
                 dtype=np.int32,
             )
-            _ujkppnt = np.sum(_actxwdg[:, None] >= _krnite[None, 1:], axis=1)
-            _wjboffi = (_nrqfmuho // _kytqpjtx) * 4 + _ujkppnt
-            _grvcywmd = np.minimum(_wjboffi + 1, _blkebgi - 1)
-            _jibtuwzt = np.zeros(_dzyugjk, np.uint32)
-            _thcido = _ujkppnt < 3
-            _owamkqtjq = _krnite[_ujkppnt[_thcido]]
-            _dzhdci = _krnite[_ujkppnt[_thcido] + 1]
-            _jibtuwzt[_thcido] = (
-                (_actxwdg[_thcido] - _owamkqtjq) * 256 // (_dzhdci - _owamkqtjq)
+            _vlejmb = np.sum(_cltyifk[:, None] >= _qwhdfi[None, 1:], axis=1)
+            _ailkrkhbj = (_pwzfps // output_tile) * 4 + _vlejmb
+            _addtfl = np.minimum(_ailkrkhbj + 1, _vlftjcgbz - 1)
+            _jtbvmow = np.zeros(_grvcywmd, np.uint32)
+            _krnite = _vlejmb < 3
+            _dzhdci = _qwhdfi[_vlejmb[_krnite]]
+            _byfiyenv = _qwhdfi[_vlejmb[_krnite] + 1]
+            _jtbvmow[_krnite] = (
+                (_cltyifk[_krnite] - _dzhdci) * 256 // (_byfiyenv - _dzhdci)
             ).astype(np.uint32)
-            _wjboffi = np.minimum(_wjboffi, _blkebgi - 1)
-            return _wjboffi, _grvcywmd, _jibtuwzt
-        if _dzyugjk <= 1:
-            _ixwwki = np.zeros(_dzyugjk, np.uint32)
+            _ailkrkhbj = np.minimum(_ailkrkhbj, _vlftjcgbz - 1)
+            return _ailkrkhbj, _addtfl, _jtbvmow
+        if _grvcywmd <= 1:
+            _ixwwki = np.zeros(_grvcywmd, np.uint32)
         else:
-            _ixwwki = ((np.arange(_dzyugjk, dtype=np.uint64) * (_blkebgi - 1) * 256
-                   + (_dzyugjk - 1) // 2) // (_dzyugjk - 1)).astype(np.uint32)
-        _wjboffi = (_ixwwki >> 8).astype(np.int32)
-        _jibtuwzt = (_ixwwki & 255).astype(np.uint32)
-        _nbwbfmo = _wjboffi >= _blkebgi - 1
-        _wjboffi[_nbwbfmo] = _blkebgi - 1
-        _jibtuwzt[_nbwbfmo] = 0
-        _grvcywmd = np.minimum(_wjboffi + 1, _blkebgi - 1)
-        return _wjboffi, _grvcywmd, _jibtuwzt
+            _ixwwki = ((np.arange(_grvcywmd, dtype=np.uint64) * (_vlftjcgbz - 1) * 256
+                   + (_grvcywmd - 1) // 2) // (_grvcywmd - 1)).astype(np.uint32)
+        _ailkrkhbj = (_ixwwki >> 8).astype(np.int32)
+        _jtbvmow = (_ixwwki & 255).astype(np.uint32)
+        _nbwbfmo = _ailkrkhbj >= _vlftjcgbz - 1
+        _ailkrkhbj[_nbwbfmo] = _vlftjcgbz - 1
+        _jtbvmow[_nbwbfmo] = 0
+        _addtfl = np.minimum(_ailkrkhbj + 1, _vlftjcgbz - 1)
+        return _ailkrkhbj, _addtfl, _jtbvmow
 
-    _isyazmo, _rzlych, _mmvmtyh = _joqvfil(_nialijbw, _txugak)
-    _sqiqkpqsg, _ggcfzwj, _jezsei = _joqvfil(_yuujpd, _dutwtl)
+    _ektali, _dbgsps, _rzlych = _ibaaxq(_ggdbbzy, _rpcndzmvr)
+    _iyindoy, _ibkgfmc, _ggcfzwj = _ibaaxq(_wcxbcs, _txugak)
 
-    def _nqlbephtu(_glkcxlakr, _ibaaxq, _jibtuwzt):
-        _glkcxlakr = _glkcxlakr.astype(np.uint32)
-        _ibaaxq = _ibaaxq.astype(np.uint32)
-        _urcufmw = 256 - _jibtuwzt
-        _vxuyuws = (((_glkcxlakr >> 11) * _urcufmw + (_ibaaxq >> 11) * _jibtuwzt + 128) >> 8)
-        _fndcitcg = ((((_glkcxlakr >> 5) & 63) * _urcufmw + ((_ibaaxq >> 5) & 63) * _jibtuwzt + 128) >> 8)
-        _lfakmcp = (((_glkcxlakr & 31) * _urcufmw + (_ibaaxq & 31) * _jibtuwzt + 128) >> 8)
-        return ((_vxuyuws << 11) | (_fndcitcg << 5) | _lfakmcp).astype(np.uint16)
+    def _qlrhns(_owamkqtjq, _qphodvu, _jtbvmow):
+        _owamkqtjq = _owamkqtjq.astype(np.uint32)
+        _qphodvu = _qphodvu.astype(np.uint32)
+        _nnayzlug = 256 - _jtbvmow
+        _nwssxun = (((_owamkqtjq >> 11) * _nnayzlug + (_qphodvu >> 11) * _jtbvmow + 128) >> 8)
+        _fndcitcg = ((((_owamkqtjq >> 5) & 63) * _nnayzlug + ((_qphodvu >> 5) & 63) * _jtbvmow + 128) >> 8)
+        _qughqyac = (((_owamkqtjq & 31) * _nnayzlug + (_qphodvu & 31) * _jtbvmow + 128) >> 8)
+        return ((_nwssxun << 11) | (_fndcitcg << 5) | _qughqyac).astype(np.uint16)
 
-    _ggdbbzy = np.empty((len(frames), _yuujpd, _nialijbw), np.uint16)
-    _jwakiinfs = _mmvmtyh[None, :]
-    _lrcrrpzmg = _jezsei[:, None]
-    if _kytqpjtx:
-        def _mpyzzz(_glkcxlakr, _ibaaxq, _jibtuwzt):
+    _waabewu = np.empty((len(frames), _wcxbcs, _ggdbbzy), np.uint16)
+    _sqiqkpqsg = _rzlych[None, :]
+    _sslmyqeh = _ggcfzwj[:, None]
+    if output_tile:
+        def _cwtwfuzht(_owamkqtjq, _qphodvu, _jtbvmow):
             if color_key is None:
-                return _nqlbephtu(_glkcxlakr, _ibaaxq, _jibtuwzt)
-            _uzmcstl = np.uint16(color_key)
-            _wramnxocx = np.where(_jibtuwzt >= 128, _ibaaxq, _glkcxlakr)
-            _pynrdcu = _wramnxocx == _uzmcstl
-            _byfiyenv = np.where(_glkcxlakr == _uzmcstl, _wramnxocx, _glkcxlakr)
-            _ailkrkhbj = np.where(_ibaaxq == _uzmcstl, _wramnxocx, _ibaaxq)
-            _irgfwz = _nqlbephtu(_byfiyenv, _ailkrkhbj, _jibtuwzt)
-            _irgfwz = np.where(_pynrdcu, _uzmcstl, _irgfwz)
+                return _qlrhns(_owamkqtjq, _qphodvu, _jtbvmow)
+            _mpyzzz = np.uint16(color_key)
+            _wramnxocx = np.where(_jtbvmow >= 128, _qphodvu, _owamkqtjq)
+            _yxwwexyc = _wramnxocx == _mpyzzz
+            _merqspwk = np.where(_owamkqtjq == _mpyzzz, _wramnxocx, _owamkqtjq)
+            _lfakmcp = np.where(_qphodvu == _mpyzzz, _wramnxocx, _qphodvu)
+            _ukyampd = _qlrhns(_merqspwk, _lfakmcp, _jtbvmow)
+            _ukyampd = np.where(_yxwwexyc, _mpyzzz, _ukyampd)
             return np.where(
-                ~_pynrdcu & (_irgfwz == _uzmcstl), _irgfwz ^ np.uint16(1), _irgfwz
+                ~_yxwwexyc & (_ukyampd == _mpyzzz), _ukyampd ^ np.uint16(1), _ukyampd
             ).astype(np.uint16)
 
-        for _rygmly, _uuaatbvx in enumerate(frames):
-            _ejsgkcm = _mpyzzz(
-                _uuaatbvx[:, _isyazmo], _uuaatbvx[:, _rzlych], _jwakiinfs
+        for f, _kqiqlgupz in enumerate(frames):
+            _bdapholbj = _cwtwfuzht(
+                _kqiqlgupz[:, _ektali], _kqiqlgupz[:, _dbgsps], _sqiqkpqsg
             )
-            _ggdbbzy[_rygmly] = _mpyzzz(
-                _ejsgkcm[_sqiqkpqsg], _ejsgkcm[_ggcfzwj], _lrcrrpzmg
+            _waabewu[f] = _cwtwfuzht(
+                _bdapholbj[_iyindoy], _bdapholbj[_ibkgfmc], _sslmyqeh
             )
-        return _ggdbbzy
+        return _waabewu
 
-    _jugcqafi = np.where(_mmvmtyh >= 128, _rzlych, _isyazmo)
-    _thmuwvrp = np.where(_jezsei >= 128, _ggcfzwj, _sqiqkpqsg)
-    for _rygmly, _uuaatbvx in enumerate(frames):
-        _wramnxocx = _uuaatbvx[_thmuwvrp[:, None], _jugcqafi[None, :]]
-        _wgvpjw = _uuaatbvx[_sqiqkpqsg[:, None], _isyazmo[None, :]]
-        _oooydrgj = _uuaatbvx[_sqiqkpqsg[:, None], _rzlych[None, :]]
-        _imggcscex = _uuaatbvx[_ggcfzwj[:, None], _isyazmo[None, :]]
-        _letuqidw = _uuaatbvx[_ggcfzwj[:, None], _rzlych[None, :]]
+    _wbiurvnv = np.where(_rzlych >= 128, _dbgsps, _ektali)
+    _xgfxkgm = np.where(_ggcfzwj >= 128, _ibkgfmc, _iyindoy)
+    for f, _kqiqlgupz in enumerate(frames):
+        _wramnxocx = _kqiqlgupz[_xgfxkgm[:, None], _wbiurvnv[None, :]]
+        _oooydrgj = _kqiqlgupz[_iyindoy[:, None], _ektali[None, :]]
+        _pajocq = _kqiqlgupz[_iyindoy[:, None], _dbgsps[None, :]]
+        _letuqidw = _kqiqlgupz[_ibkgfmc[:, None], _ektali[None, :]]
+        _hppmafap = _kqiqlgupz[_ibkgfmc[:, None], _dbgsps[None, :]]
         if color_key is not None:
-            _uzmcstl = np.uint16(color_key)
-            _wgvpjw = np.where(_wgvpjw == _uzmcstl, _wramnxocx, _wgvpjw)
-            _oooydrgj = np.where(_oooydrgj == _uzmcstl, _wramnxocx, _oooydrgj)
-            _imggcscex = np.where(_imggcscex == _uzmcstl, _wramnxocx, _imggcscex)
-            _letuqidw = np.where(_letuqidw == _uzmcstl, _wramnxocx, _letuqidw)
-        _swmocavmt = _nqlbephtu(_wgvpjw, _oooydrgj, _jwakiinfs)
-        _orbuaurvh = _nqlbephtu(_imggcscex, _letuqidw, _jwakiinfs)
-        _irgfwz = _nqlbephtu(_swmocavmt, _orbuaurvh, _lrcrrpzmg)
+            _mpyzzz = np.uint16(color_key)
+            _oooydrgj = np.where(_oooydrgj == _mpyzzz, _wramnxocx, _oooydrgj)
+            _pajocq = np.where(_pajocq == _mpyzzz, _wramnxocx, _pajocq)
+            _letuqidw = np.where(_letuqidw == _mpyzzz, _wramnxocx, _letuqidw)
+            _hppmafap = np.where(_hppmafap == _mpyzzz, _wramnxocx, _hppmafap)
+        _xshoxxfb = _qlrhns(_oooydrgj, _pajocq, _sqiqkpqsg)
+        _iaozcxqrc = _qlrhns(_letuqidw, _hppmafap, _sqiqkpqsg)
+        _ukyampd = _qlrhns(_xshoxxfb, _iaozcxqrc, _sslmyqeh)
         if color_key is not None:
-            _pynrdcu = _wramnxocx == _uzmcstl
-            _irgfwz = np.where(_pynrdcu, _uzmcstl, _irgfwz)
-            _irgfwz = np.where(~_pynrdcu & (_irgfwz == _uzmcstl), _irgfwz ^ np.uint16(1), _irgfwz)
-        _ggdbbzy[_rygmly] = _irgfwz
-    return _ggdbbzy
+            _yxwwexyc = _wramnxocx == _mpyzzz
+            _ukyampd = np.where(_yxwwexyc, _mpyzzz, _ukyampd)
+            _ukyampd = np.where(~_yxwwexyc & (_ukyampd == _mpyzzz), _ukyampd ^ np.uint16(1), _ukyampd)
+        _waabewu[f] = _ukyampd
+    return _waabewu
 
 
 def decode_frames(blob: bytes) -> tuple[np.ndarray, dict]:
@@ -1075,73 +1168,73 @@ def decode_frames(blob: bytes) -> tuple[np.ndarray, dict]:
     _bmboczbig = blob[5]
     if _bmboczbig & _hcrnbs:
         raise ValueError("quadtree EFC is not supported by the Python codec")
-    _wnlvmhec = blob[6]
-    if _wnlvmhec not in (4, 8):
+    S = blob[6]
+    if S not in (4, 8):
         raise ValueError(f"unsupported tile size {S}")
-    _pmyzoizys, _npwofh, _txaetjsn, _hqqhuzdu, _zncbwpgl, _jyybalp = np.frombuffer(blob[8:20], dtype="<u2")
-    _pmyzoizys, _npwofh, _txaetjsn, _hqqhuzdu, _zncbwpgl, _jyybalp = (int(_pmyzoizys), int(_npwofh), int(_txaetjsn), int(_hqqhuzdu), int(_zncbwpgl), int(_jyybalp))
+    _lrcrrpzmg, _npwofh, _isyazmo, _dbgtsgc, _rygmly, _nialijbw = np.frombuffer(blob[8:20], dtype="<u2")
+    _lrcrrpzmg, _npwofh, _isyazmo, _dbgtsgc, _rygmly, _nialijbw = (int(_lrcrrpzmg), int(_npwofh), int(_isyazmo), int(_dbgtsgc), int(_rygmly), int(_nialijbw))
     _pazxzil = bool(_bmboczbig & _huusbs)
     _iwmvinv = (blob[7] >> 1) & 7
     if blob[7] & 0xF0 or _iwmvinv > 4 or (_iwmvinv and not _pazxzil):
         raise ValueError("invalid fixed scale stage")
-    if _pazxzil and (_wnlvmhec != 4 or not _txaetjsn or not _hqqhuzdu or _txaetjsn > _pmyzoizys or _hqqhuzdu > _npwofh or (_txaetjsn & 3) or (_hqqhuzdu & 3)):
+    if _pazxzil and (S != 4 or not _isyazmo or not _dbgtsgc or _isyazmo > _lrcrrpzmg or _dbgtsgc > _npwofh or (_isyazmo & 3) or (_dbgtsgc & 3)):
         raise ValueError("invalid scaled EFC geometry")
-    _kytqpjtx = (0, 5, 6, 8, 16)[_iwmvinv]
-    if _kytqpjtx and (
-        _txaetjsn != ((_pmyzoizys + _kytqpjtx - 1) // _kytqpjtx) * 4
-        or _hqqhuzdu != ((_npwofh + _kytqpjtx - 1) // _kytqpjtx) * 4
+    output_tile = (0, 5, 6, 8, 16)[_iwmvinv]
+    if output_tile and (
+        _isyazmo != ((_lrcrrpzmg + output_tile - 1) // output_tile) * 4
+        or _dbgtsgc != ((_npwofh + output_tile - 1) // output_tile) * 4
     ):
         raise ValueError("fixed scale stage does not match geometry")
-    _kyonerghc, _cgqzprh = (_txaetjsn, _hqqhuzdu) if _pazxzil else (_pmyzoizys, _npwofh)
+    _krckhli, _kyonerghc = (_isyazmo, _dbgtsgc) if _pazxzil else (_lrcrrpzmg, _npwofh)
     _ehvhaps = 2 if _bmboczbig & _bhbrejner else 1
-    _jywtexeh = 20 + _jyybalp * 2 + _zncbwpgl * 9
-    if _jywtexeh > len(blob):
+    _foowyish = 20 + _nialijbw * 2 + _rygmly * 9
+    if _foowyish > len(blob):
         raise ValueError("truncated EFC header")
     if _ehvhaps == 1:
-        _wcsjfna = np.frombuffer(blob[20:20 + _jyybalp * 2], dtype="<u2").copy()
+        pal = np.frombuffer(blob[20:20 + _nialijbw * 2], dtype="<u2").copy()
     else:
-        _wcsjfna = np.empty(0, np.uint16)
-    _gazjxqcgp = []
-    _wjboffi = 20 + _jyybalp * 2
-    for _bdapholbj in range(_zncbwpgl):
-        _kuhpqhrh = _wjboffi + _bdapholbj * 9
-        _mtscsfe = int(np.frombuffer(blob[_kuhpqhrh + 1:_kuhpqhrh + 5], dtype="<u4")[0])
-        _buecxk = int(np.frombuffer(blob[_kuhpqhrh + 5:_kuhpqhrh + 9], dtype="<u4")[0])
-        _gazjxqcgp.append((_mtscsfe, _buecxk))
-    _fduycpzwr = blob[_jywtexeh:]
-    _segltpfe = _hoytyofzp = None
+        pal = np.empty(0, np.uint16)
+    _lhpbwkwnl = []
+    _ailkrkhbj = 20 + _nialijbw * 2
+    for _qfotiyyv in range(_rygmly):
+        _ihztaarjo = _ailkrkhbj + _qfotiyyv * 9
+        _qwaanxhsj = int(np.frombuffer(blob[_ihztaarjo + 1:_ihztaarjo + 5], dtype="<u4")[0])
+        _actxwdg = int(np.frombuffer(blob[_ihztaarjo + 5:_ihztaarjo + 9], dtype="<u4")[0])
+        _lhpbwkwnl.append((_qwaanxhsj, _actxwdg))
+    _lpwbrs = blob[_foowyish:]
+    modes = lits = None
     if _bmboczbig & _qgbcnn:
-        _wnuekdv, _segltpfe, _hoytyofzp = _sozuett(_fduycpzwr, bool(_bmboczbig & _emubcrdl))
+        _zbmxrm, modes, lits = _sozuett(_lpwbrs, bool(_bmboczbig & _emubcrdl))
     elif _bmboczbig & _emubcrdl:
-        if len(_fduycpzwr) < 4:
+        if len(_lpwbrs) < 4:
             raise ValueError("truncated compressed stream")
-        _wnuekdv = zlib.decompress(_fduycpzwr[4:], -15)
+        _zbmxrm = zlib.decompress(_lpwbrs[4:], -15)
     else:
-        _wnuekdv = _fduycpzwr
+        _zbmxrm = _lpwbrs
     _fhdihubdk = 0
-    for _mtscsfe, _buecxk in _gazjxqcgp:
-        _fhdihubdk = max(_fhdihubdk, _mtscsfe + _buecxk)
-    if len(_wnuekdv) < _fhdihubdk:
+    for _qwaanxhsj, _actxwdg in _lhpbwkwnl:
+        _fhdihubdk = max(_fhdihubdk, _qwaanxhsj + _actxwdg)
+    if len(_zbmxrm) < _fhdihubdk:
         raise ValueError("truncated EFC stream")
     frames, color_key = _yqjucw(
-        _wnuekdv, _gazjxqcgp, _wcsjfna, _ehvhaps, _kyonerghc, _cgqzprh, _wnlvmhec, _segltpfe, _hoytyofzp
+        _zbmxrm, _lhpbwkwnl, pal, _ehvhaps, _krckhli, _kyonerghc, S, modes, lits
     )
     if (blob[7] & 1) and _ehvhaps == 2:
         color_key = 0xF81F
     if _pazxzil:
-        frames = _zydrbhgib(frames, _pmyzoizys, _npwofh, color_key, _kytqpjtx)
-    _vlftjcgbz = {
-        "width": _pmyzoizys,
+        frames = _qorayc(frames, _lrcrrpzmg, _npwofh, color_key, output_tile)
+    _urcufmw = {
+        "width": _lrcrrpzmg,
         "height": _npwofh,
-        "coded_width": _kyonerghc,
-        "coded_height": _cgqzprh,
+        "coded_width": _krckhli,
+        "coded_height": _kyonerghc,
         "scaled": _pazxzil,
-        "scale_output_tile": _kytqpjtx,
-        "frame_count": _zncbwpgl,
-        "tile": _wnlvmhec,
+        "scale_output_tile": output_tile,
+        "frame_count": _rygmly,
+        "tile": S,
         "token_width": _ehvhaps,
-        "palette_count": _jyybalp,
+        "palette_count": _nialijbw,
         "color_key": color_key,
         "compressed": bool(_bmboczbig & _emubcrdl),
     }
-    return frames, _vlftjcgbz
+    return frames, _urcufmw

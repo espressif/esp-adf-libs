@@ -56,6 +56,24 @@ typedef struct {
 
 
 /**
+ * @brief  Stream read callback for incremental EFC decoding
+ *
+ *         When `bos` is true, the callback must seek to the start of the EFC
+ *         stream (offset 0) before reading. When `bos` is false, it reads
+ *         sequentially from the current stream position.
+ *
+ * @param[in]     ctx  User context
+ * @param[in]     bos  True to seek to beginning of stream before reading
+ * @param[out]    buf  Buffer to fill with stream bytes
+ * @param[in,out] len  In: bytes requested; Out: bytes actually read
+ *
+ * @return
+ *       - ESP_EFC_OK  Success
+ *       - Other       Read or seek error
+ */
+typedef esp_efc_err_t (*esp_efc_dec_read_cb_t)(void *ctx, bool bos, uint8_t *buf, size_t *len);
+
+/**
  * @brief  Open a decoder over an EFC blob
  *
  *         The blob is referenced, not copied. It must stay valid for the life of
@@ -74,6 +92,27 @@ typedef struct {
  *       - ESP_EFC_ERR_NO_MEM        Allocation failed
  */
 esp_efc_err_t esp_efc_dec_open(const uint8_t *blob, size_t blob_len, esp_efc_dec_handle_t *handle);
+
+/**
+ * @brief  Open a streaming decoder over a sequential read callback
+ *
+ *         Reads only the header, palette, and frame directory during open so
+ *         the full EFC file does not need to be loaded into PSRAM up front,
+ *         minimizing first-frame delay and memory usage.
+ *
+ * @param[in]   read_frame  Stream read callback (`bos=true` seeks to file start)
+ * @param[in]   ctx         User context passed to `read_frame`
+ * @param[out]  handle      Receives the decoder handle
+ *
+ * @return
+ *       - ESP_EFC_OK                Success
+ *       - ESP_EFC_ERR_INVALID_ARG   NULL callback or handle pointer
+ *       - ESP_EFC_ERR_INVALID_DATA  Invalid blob or unsupported layout
+ *       - ESP_EFC_ERR_INVALID_SIZE  Stream is too short
+ *       - ESP_EFC_ERR_NO_MEM        Allocation failed
+ */
+esp_efc_err_t esp_efc_dec_open_stream(esp_efc_dec_read_cb_t read_frame, void *ctx,
+                                      esp_efc_dec_handle_t *handle);
 
 /**
  * @brief  Get decoder information

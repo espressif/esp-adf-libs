@@ -8,6 +8,6 @@ endif()
 idf_component_register(
     SRCS "${SRCS}"
     INCLUDE_DIRS "."
-    EMBED_FILES "assets/giphy.efc" "assets/giphy_z.efc"
+    EMBED_FILES "assets/giphy.efc" "assets/giphy_z.efc" "assets/giphy_sz.efc"
     REQUIRES esp_timer esp_efc_codec
 )
