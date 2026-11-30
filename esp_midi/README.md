@@ -1,5 +1,7 @@
 # ESP_MIDI
 
+- [中文版](./README_CN.md)
+
 ESP_MIDI (Musical Instrument Digital Interface) is a comprehensive software library developed by Espressif for efficient MIDI file parsing and real-time audio synthesis.
 
 ESP_MIDI supports SoundFont libraries and custom audio libraries, delivering high-fidelity, distortion-free audio output. By combining the compact size of MIDI files with the rich resources of sound libraries, ESP_MIDI achieves an excellent balance between superior sound quality and high performance, providing developers with a complete MIDI processing solution.
@@ -51,23 +53,25 @@ idf_component_register(
 )
 ```
 
-## Example
+## Examples
 
-For more details on API usage, please refer to the `example` and `test_apps/test_case.c` file.
+- [examples/play](examples/play): play MIDI files stored on an SD card
+- [examples/keyboard](examples/keyboard): play notes from a matrix keyboard or a USB keyboard
+
+API regression tests are in `test_app/main/test_case.c`.
 
 ## Supported Chips
 
-
-| Chip     | Supported|
-|----------|----------|
-| ESP32    | &#10004; |
-| ESP32-S2 | &#10004; |
-| ESP32-S3 | &#10004; |
-| ESP32-S31| &#10004; |
-| ESP32-P4 | &#10004; |
-| ESP32-C2 | &#10004; |
-| ESP32-C3 | &#10004; |
-| ESP32-C5 | &#10004; |
-| ESP32-C6 | &#10004; |
-| ESP32-C61| &#10004; |
-| ESP32-H4 | &#10004; |
+| Chip      | Supported |
+| --------- | --------- |
+| ESP32     | ✓         |
+| ESP32-S2  | ✓         |
+| ESP32-S3  | ✓         |
+| ESP32-S31 | ✓         |
+| ESP32-P4  | ✓         |
+| ESP32-C2  | ✓         |
+| ESP32-C3  | ✓         |
+| ESP32-C5  | ✓         |
+| ESP32-C6  | ✓         |
+| ESP32-C61 | ✓         |
+| ESP32-H4  | ✓         |

@@ -43,6 +43,9 @@ typedef esp_midi_err_t (*fread_cb_t)(uint8_t *buf, uint32_t size, void *ctx);
  */
 typedef esp_midi_err_t (*fseek_cb_t)(uint32_t size, void *ctx);
 
+/** Maximum `smpl` chunk loaded when `need_load_sample` is true. */
+#define ESP_MIDI_SF_MAX_SAMPLE_BYTES (32U * 1024U * 1024U)
+
 /**
  * @brief  Configuration information structure for parsing SoundFont
  */

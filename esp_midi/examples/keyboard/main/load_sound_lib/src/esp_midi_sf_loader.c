@@ -106,6 +106,12 @@ esp_midi_err_t esp_midi_sf_loader_delete(esp_midi_lib_loader_handle_t lib_handle
 
 esp_midi_err_t esp_midi_sf_loader_set_data(esp_midi_lib_loader_handle_t lib_handle, esp_midi_lib_sample_desc_t *sample_desc)
 {
+    ESP_MIDI_RETURN_ON_FALSE(lib_handle && sample_desc, ESP_MIDI_ERR_INVALID_PARAMETER, TAG, "Invalid sample arguments");
+    if (sample_desc->loopstart > sample_desc->loopend) {
+        ESP_MIDI_LOGE(TAG, "Invalid sample loop [%lu, %lu]",
+                      (unsigned long)sample_desc->loopstart, (unsigned long)sample_desc->loopend);
+        return ESP_MIDI_ERR_FAIL;
+    }
     esp_midi_err_t ret = ESP_MIDI_ERR_OK;
     esp_midi_sf_loader_hd_t *hd = (esp_midi_lib_loader_handle_t)lib_handle;
 #ifdef USE_MEMOEY_STORE_SAMPLE_DATA
@@ -120,17 +126,26 @@ esp_midi_err_t esp_midi_sf_loader_set_data(esp_midi_lib_loader_handle_t lib_hand
     ESP_MIDI_RETURN_ON_FALSE(sample_cache, ESP_MIDI_ERR_FAIL, TAG, "Get empty node failed");
     esp_midi_sf_sdat_t sdat = {0};
     ret = esp_midi_sf_parse_get_sdat(hd->lib_handle, &sdat);
-    ESP_MIDI_RETURN_ON_FAIL(TAG, "Sound font parser get sdat failed");
-    fseek(hd->sf_file_hd, (sample_desc->loopstart << 1) + sdat.smpl_pos, SEEK_SET);
+    ESP_MIDI_GOTO_ON_FAIL(_set_data_fail, TAG, "Sound font parser get sdat failed");
+    if (fseek(hd->sf_file_hd, (sample_desc->loopstart << 1) + sdat.smpl_pos, SEEK_SET) != 0) {
+        ESP_MIDI_LOGE(TAG, "Seek sample data failed");
+        ret = ESP_MIDI_ERR_FAIL;
+        goto _set_data_fail;
+    }
     if (fread(sample_cache->data.buffer, 1, buf_len, hd->sf_file_hd) != buf_len) {
         perror("Error: ");
         ESP_MIDI_LOGE(TAG, "Read (size %ld) failed", buf_len);
-        esp_midi_sample_cache_set_data_unuse(sample_cache);
-        return ESP_MIDI_ERR_FAIL;
+        ret = ESP_MIDI_ERR_FAIL;
+        goto _set_data_fail;
     }
     sample_desc->loopstart = 0;
     sample_desc->loopend = buf_len >> 1;
     memcpy(&sample_desc->data, &sample_cache->data, sizeof(esp_midi_data_t));
+    return ret;
+
+_set_data_fail:
+    esp_midi_sample_cache_set_data_unuse(sample_cache);
+    return ret;
 #endif  /* USE_MEMOEY_STORE_SAMPLE_DATA */
     return ret;
 }
@@ -142,7 +157,7 @@ esp_midi_err_t esp_midi_sf_loader_free_data(esp_midi_lib_loader_handle_t lib_han
 #ifdef USE_MEMOEY_STORE_SAMPLE_DATA
 #else
     esp_midi_sf_loader_hd_t *hd = (esp_midi_lib_loader_handle_t)lib_handle;
-    esp_midi_sample_cache_set_data_unuse(hd->sample_cache);
+    esp_midi_sample_cache_search_set_data_unuse(hd->sample_cache, hd->num_nodes, sample_desc->data);
 #endif  /* USE_MEMOEY_STORE_SAMPLE_DATA */
     return ret;
 }
