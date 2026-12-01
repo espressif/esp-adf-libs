@@ -248,11 +248,17 @@ void esp_midi_sound_free_event(esp_midi_parse_event_t *event);
  *         This function takes a MIDI sound handle and a parsed MIDI event, and processes the event to produce sound output. The specific behavior
  *         of this function depends on the MIDI sound backend that is associated with the handle
  *
+ * @note  This function never frees `handle`. If `esp_midi_sound_close()` is called from
+ *        `out_stream_cb` while this function is running, close is deferred and the handle
+ *        stays valid. This function then returns ESP_MIDI_ERR_FAIL. Call
+ *        `esp_midi_sound_close()` again after it returns to release the handle.
+ *
  * @param  handle      The MIDI sound handle that represents a connection to a MIDI sound backend
  * @param  event_node  Pointer to a parsed MIDI event node that contains the event data to be processed
  *
  * @return
  *       - ESP_MIDI_ERR_OK                 The event was successfully processed
+ *       - ESP_MIDI_ERR_FAIL               Close was requested from the output callback. Handle is still valid
  *       - ESP_MIDI_ERR_INVALID_PARAMETER  Invalid arguments were passed to the function, such as a NULL pointer for event_node
  */
 esp_midi_err_t esp_midi_sound_pro_event(esp_midi_sound_handle_t handle, esp_midi_parse_event_t *event_node);
@@ -317,10 +323,17 @@ esp_midi_err_t esp_midi_sound_get_bpm(esp_midi_sound_handle_t handle, uint32_t *
 /**
  * @brief  Close a MIDI sound handle
  *
+ * @note  `esp_midi_sound_close(NULL)` is a no-op. If this is called while
+ *        `esp_midi_sound_pro_event()` or `esp_midi_sound_process()` is on the stack,
+ *        including from `out_stream_cb`, the handle is not freed. Playback is aborted
+ *        and the call returns ESP_MIDI_ERR_OK. Call `esp_midi_sound_close()` again
+ *        after the outer call returns to release the handle. After a finished close
+ *        the handle is invalid and must not be reused.
+ *
  * @param  handle  MIDI sound handle
  *
  * @return
- *       - ESP_MIDI_ERR_OK  Succeeded
+ *       - ESP_MIDI_ERR_OK  Close finished, or deferred until the outer process returns
  */
 esp_midi_err_t esp_midi_sound_close(esp_midi_sound_handle_t handle);
 

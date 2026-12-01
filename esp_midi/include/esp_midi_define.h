@@ -12,6 +12,9 @@
 
 #define ESP_MIDI_SPT_CH            (16)
 #define ESP_MIDI_TRACK_HEADER_SIZE (8)
+/* A Standard MIDI File VLQ is at most 4 bytes, 28 bits. */
+#define ESP_MIDI_VLQ_MAX_BYTES     (4)
+#define ESP_MIDI_VLQ_MAX_VALUE     ((1u << (7 * ESP_MIDI_VLQ_MAX_BYTES)) - 1u)
 
 #define ESP_MIDI_FOURCC(_a, _b, _c, _d) \
     (uint32_t)(((uint32_t)(_d) << 24) | ((uint32_t)(_c) << 16) | ((uint32_t)(_b) << 8) | (uint32_t)(_a))
@@ -155,7 +158,7 @@ typedef enum midi_rpn_event {
  *         vents contain information about the MIDI file itself, such as track tags, copyright information, and time signatures.
  */
 typedef enum {
-    ESP_MIDI_META_TYPE_SEQ             = 0x01,  /*<!Sequence Number */
+    ESP_MIDI_META_TYPE_SEQ             = 0x00,  /*<!Sequence Number */
     ESP_MIDI_META_TYPE_TEXT            = 0x01,  /*<!Text Event */
     ESP_MIDI_META_TYPE_COPYRIGHT       = 0x02,  /*<!Copyright Notice */
     ESP_MIDI_META_TYPE_TRACK_NAME      = 0x03,  /*<!Sequence/Track Name */
