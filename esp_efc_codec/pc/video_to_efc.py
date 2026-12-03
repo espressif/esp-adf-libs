@@ -173,6 +173,20 @@ def preprocess_h264(path: str, crf: int, width: int, height: int) -> str:
     return out
 
 
+def clamp_dark_background(frames: np.ndarray, threshold: int,
+                          key: np.ndarray | None) -> np.ndarray:
+    """Clamp near-black opaque background noise (< threshold) to exact (0, 0, 0)."""
+    if threshold <= 0:
+        return frames
+    out = frames.copy()
+    dark = np.all(out < int(threshold), axis=-1)
+    if key is not None:
+        mask = key if key.ndim == 3 else np.broadcast_to(key, out.shape[:3])
+        dark = dark & ~mask
+    out[dark] = 0
+    return out
+
+
 def freeze_still(frames: np.ndarray, key: np.ndarray | None) -> np.ndarray:
     std = frames.astype(np.float32).std(axis=0).mean(axis=-1)
     still = std < 8.0
@@ -416,7 +430,9 @@ def build_palette_oklab(frames: np.ndarray, ncolors: int, key: np.ndarray | None
         extra = from_565(used.astype("<u2"))
         order = np.argsort(-counts[used])
         extra = extra[order]
-        merged = np.unique(np.concatenate([uniq, extra], 0), axis=0)
+        cat = np.concatenate([uniq, extra], 0)
+        _, first_ix = np.unique(cat, axis=0, return_index=True)
+        merged = cat[np.sort(first_ix)]
         uniq = merged[:want]
     if key is not None:
         uniq = uniq[~np.all(uniq == KEY_RGB, axis=1)]
@@ -812,7 +828,8 @@ def codec_path() -> tuple[str, str]:
 
 
 def encode(frames: np.ndarray, out_efc: str, key: np.ndarray | None,
-           legacy: bool = False, hold: bool = False) -> tuple[int, str]:
+           legacy: bool = False, hold: bool = False,
+           compress: bool = True) -> tuple[int, str]:
     kind, tool = codec_path()
     frames = apply_color_key(frames, key)
     h, w = frames.shape[1], frames.shape[2]
@@ -823,7 +840,10 @@ def encode(frames: np.ndarray, out_efc: str, key: np.ndarray | None,
             with open(rawp, "wb") as raw_file:
                 for frame in frames:
                     np.ascontiguousarray(to_565(frame)).tofile(raw_file)
-            cmd = [tool, "encode-raw", rawp, str(w), str(h), out_efc, "4", "z"]
+            cmd = [
+                tool, "encode-raw", rawp, str(w), str(h), out_efc, "4",
+                "z" if compress else "0",
+            ]
             if key is not None:
                 cmd.append(hex(KEY_565))
             if legacy:
@@ -845,7 +865,7 @@ def encode(frames: np.ndarray, out_efc: str, key: np.ndarray | None,
     t0 = time.perf_counter()
     key_565 = KEY_565 if key is not None else None
     blob = efc_py.encode_frames(
-        rgb, tile=4, color_key=key_565, compress=True,
+        rgb, tile=4, color_key=key_565, compress=compress,
         legacy=legacy, hold=hold,
     )
     back, info = efc_py.decode_frames(blob)
@@ -1023,6 +1043,106 @@ def parse_scale_ratio(text: str) -> int:
         ) from exc
 
 
+LEVEL_PRESETS = {
+    0: {
+        "name": "0 (lossless RGB565, 1:1)",
+        "lossless": True,
+        "denoise": "off",
+        "h264_crf": 0,
+        "dark_clamp": 0,
+        "palette": "oklab",
+        "colors": 0,
+        "deadzone": 0.0,
+        "spatial": -1.0,
+        "hyst": 0.0,
+        "scale_ratio": 0,
+    },
+    1: {
+        "name": "1 (high quality 1:1, 128 colors 8-bit T=1, denoise)",
+        "lossless": False,
+        "denoise": "on",
+        "h264_crf": 0,
+        "dark_clamp": 8,
+        "palette": "oklab",
+        "colors": 128,
+        "deadzone": 6.0,
+        "spatial": 0.01,
+        "hyst": 0.01,
+        "scale_ratio": 0,
+    },
+    2: {
+        "name": "2 (medium ~40% size, 1:1, 96 colors 8-bit T=1, denoise)",
+        "lossless": False,
+        "denoise": "on",
+        "h264_crf": 0,
+        "dark_clamp": 10,
+        "palette": "oklab",
+        "colors": 96,
+        "deadzone": 10.0,
+        "spatial": 0.015,
+        "hyst": 0.015,
+        "scale_ratio": 0,
+    },
+    3: {
+        "name": "3 (small ~30% size, 1:1, 64 colors 8-bit T=1, CRF 20)",
+        "lossless": False,
+        "denoise": "on",
+        "h264_crf": 20,
+        "dark_clamp": 10,
+        "palette": "oklab",
+        "colors": 64,
+        "deadzone": 14.0,
+        "spatial": 0.02,
+        "hyst": 0.02,
+        "scale_ratio": 0,
+    },
+    4: {
+        "name": "4 (smaller ~17% size, 4/5 internal scale, 64 colors 8-bit T=1, CRF 22)",
+        "lossless": False,
+        "denoise": "on",
+        "h264_crf": 22,
+        "dark_clamp": 10,
+        "palette": "oklab",
+        "colors": 64,
+        "deadzone": 14.0,
+        "spatial": 0.02,
+        "hyst": 0.02,
+        "scale_ratio": 5,
+    },
+    5: {
+        "name": "5 (extreme ~7% size, 1/2 internal scale, 64 colors 8-bit T=1, CRF 22)",
+        "lossless": False,
+        "denoise": "on",
+        "h264_crf": 22,
+        "dark_clamp": 10,
+        "palette": "oklab",
+        "colors": 64,
+        "deadzone": 14.0,
+        "spatial": 0.02,
+        "hyst": 0.02,
+        "scale_ratio": 8,
+    },
+}
+
+
+def parse_level(text: str) -> int:
+    """Parse a compression level (0..5 or named alias)."""
+    aliases = {
+        "0": 0, "lossless": 0,
+        "1": 1, "high": 1,
+        "2": 2, "medium": 2,
+        "3": 3, "small": 3,
+        "4": 4, "smaller": 4,
+        "5": 5, "extreme": 5, "tiny": 5,
+    }
+    key = text.strip().lower()
+    if key in aliases:
+        return aliases[key]
+    raise argparse.ArgumentTypeError(
+        "level must be 0..5 or lossless|high|medium|small|smaller|extreme"
+    )
+
+
 def human_size(size: int) -> str:
     if size >= 1024 * 1024:
         return f"{size / (1024 * 1024):.2f} MiB"
@@ -1031,15 +1151,22 @@ def human_size(size: int) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(
-        usage="%(prog)s INPUT OUTPUT [--size 400K] "
+        usage="%(prog)s INPUT OUTPUT [--level 0..5] [--size 400K] "
               "[--preset quality|balanced|compact|fast] [--preview FILE]",
-        description="Convert a short video to EFC.",
+        description="Convert a short video or GIF to EFC.",
         epilog=(
+            "compression levels (--level / -l):\n"
+            "  0 / lossless  1:1 lossless RGB565 (T=2 when >256 colors, 100%% size)\n"
+            "  1 / high      1:1 128 colors (8-bit T=1) + temporal denoise (~50%% size)\n"
+            "  2 / medium    1:1 96 colors (8-bit T=1) + temporal denoise (~40%% size)\n"
+            "  3 / small     1:1 64 colors (8-bit T=1) + H.264 CRF 20 (~30%% size)\n"
+            "  4 / smaller   4/5 internal scale + 64 colors (8-bit T=1) (~17%% size)\n"
+            "  5 / extreme   1/2 internal scale + 64 colors (8-bit T=1) (~7%% size)\n\n"
             "examples:\n"
-            "  %(prog)s input.avi output.efc\n"
+            "  %(prog)s input.gif output.efc --level 3\n"
+            "  %(prog)s input.gif output.efc --level 2 --cmp /tmp/cmp.png\n"
+            "  %(prog)s input.gif output.efc --level 4\n"
             "  %(prog)s input.avi output.efc --size 400K\n"
-            "  %(prog)s input.avi output.efc --size 500K --preset quality\n"
-            "  %(prog)s input.gif output.efc --h264-crf 18\n"
             "  %(prog)s input.avi output.efc --preset fast --preview preview.gif\n\n"
             "environment:\n"
             "  EFC_FFMPEG=/path/to/ffmpeg    override FFmpeg\n"
@@ -1049,6 +1176,11 @@ def main() -> int:
     )
     ap.add_argument("video", help="input video")
     ap.add_argument("out_efc", help="output .efc file")
+    ap.add_argument("-l", "--level", type=parse_level, default=None,
+                    metavar="0..5",
+                    help="one-step compression level: 0=lossless, 1=high (~50%%), "
+                         "2=medium (~40%%), 3=small (~30%%, 1:1 64c), "
+                         "4=smaller (~17%%, 4/5 scale), 5=extreme (~7%%, 1/2 scale)")
     ap.add_argument("--max-bytes", "--size", dest="max_bytes", type=parse_size,
                     default=None,
                     help="search for an output within this size; accepts bytes, K, or M. "
@@ -1080,8 +1212,12 @@ def main() -> int:
                     help="force a frame count. Omit to keep every extracted frame")
     advanced.add_argument("--deadzone", type=float, default=-1,
                     help="force a 4x4 hold and skip the search. 0 disables the hold")
+    advanced.add_argument("--dark-clamp", type=int, default=-1, metavar="RGB",
+                    help="clamp near-black opaque background pixels (< RGB) to (0,0,0)")
     advanced.add_argument("--legacy", action="store_true",
                     help="skip predictor side streams, for comparison")
+    advanced.add_argument("--no-zlib", "--raw", dest="compress", action="store_false", default=True,
+                    help="skip zlib/DEFLATE compression backend and output an uncompressed EFC file (default: zlib ON)")
     advanced.add_argument("--scale-ratio", type=parse_scale_ratio, default=0,
                     metavar="4/5|4/6|1/2|1/4",
                     help="force one internal scale stage and skip automatic size/ratio search; "
@@ -1115,6 +1251,30 @@ def main() -> int:
     advanced.add_argument("--allow-drop-frames", action="store_true",
                     help="drop frames to meet --max-bytes; off by default because motion becomes uneven")
     args = ap.parse_args()
+    if args.level is not None:
+        lv = LEVEL_PRESETS[args.level]
+        if lv["lossless"]:
+            args.lossless = True
+        if args.denoise == "auto":
+            args.denoise = lv["denoise"]
+        if not args.h264_crf and not args.lossless:
+            args.h264_crf = lv["h264_crf"]
+        if args.dark_clamp < 0:
+            args.dark_clamp = lv["dark_clamp"]
+        if args.palette is None:
+            args.palette = lv["palette"]
+        if not args.colors and lv["colors"]:
+            args.colors = lv["colors"]
+        if args.deadzone < 0 and not args.lossless:
+            args.deadzone = lv["deadzone"]
+        if args.spatial is None:
+            args.spatial = lv["spatial"]
+        if args.hyst is None:
+            args.hyst = lv["hyst"]
+        if not args.scale_ratio and lv["scale_ratio"]:
+            args.scale_ratio = lv["scale_ratio"]
+    if args.dark_clamp < 0:
+        args.dark_clamp = 0
     if not 0 <= args.h264_crf <= 51:
         ap.error("--h264-crf must be between 0 (disabled) and 51")
     if args.h264_crf and args.lossless:
@@ -1158,13 +1318,16 @@ def main() -> int:
     else:
         print(f"Input:  {args.video} ({info['w']}x{info['h']}, "
               f"{info['fps']:.2f} fps, {info['duration']:.2f} s)")
+        if args.level is not None:
+            print(f"Level:  {LEVEL_PRESETS[args.level]['name']}")
         if has_budget:
             print(f"Goal:   {human_size(args.max_bytes)} maximum, keep all frames")
         elif args.lossless:
             print("Goal:   source RGB565, lossless, no size limit")
-        else:
+        elif args.level is None:
             print("Goal:   recommended 128-color encode, no size limit")
-        print(f"Preset: {args.preset}")
+        if args.level is None:
+            print(f"Preset: {args.preset}")
         if args.h264_crf:
             print(f"H.264:  CRF {args.h264_crf}, tune animation, yuv420p")
 
@@ -1172,21 +1335,30 @@ def main() -> int:
         reference_frames, key = extract(
             args.video, info, False, scale_to_tile=True
         )
-        h264_path = preprocess_h264(
-            args.video, args.h264_crf, info["w"], info["h"]
-        )
         try:
-            h264_info = probe(h264_path)
-            frames, _unused_key = extract(
-                h264_path, h264_info, denoise, scale_to_tile=True
+            h264_path = preprocess_h264(
+                args.video, args.h264_crf, info["w"], info["h"]
             )
-        finally:
-            os.remove(h264_path)
-        frames = np.ascontiguousarray(frames[:, :info["h"], :info["w"]])
-        if frames.shape != reference_frames.shape:
-            raise SystemExit(
-                "H.264 preprocessing changed the decoded clip shape: "
-                f"{reference_frames.shape} -> {frames.shape}"
+            try:
+                h264_info = probe(h264_path)
+                frames, _unused_key = extract(
+                    h264_path, h264_info, denoise, scale_to_tile=True
+                )
+            finally:
+                os.remove(h264_path)
+            frames = np.ascontiguousarray(frames[:, :info["h"], :info["w"]])
+            if frames.shape != reference_frames.shape:
+                raise SystemExit(
+                    "H.264 preprocessing changed the decoded clip shape: "
+                    f"{reference_frames.shape} -> {frames.shape}"
+                )
+        except Exception:
+            if args.level is None:
+                raise
+            print("  Note: libx264 unavailable in current FFmpeg; falling back to temporal atadenoise.")
+            args.h264_crf = 0
+            frames, key = extract(
+                args.video, info, True, scale_to_tile=not args.lossless
             )
     else:
         frames, key = extract(
@@ -1209,6 +1381,8 @@ def main() -> int:
         if key is not None:
             base = apply_color_key(frames, key)
     else:
+        if args.dark_clamp > 0:
+            frames = clamp_dark_background(frames, args.dark_clamp, key)
         base = freeze_still(frames, key)
 
     work = tempfile.mkdtemp(prefix="efc_search_")
@@ -1258,7 +1432,7 @@ def main() -> int:
                     args.plain_hold, args.spatial, args.bayer,
                 )
             size, line = encode(
-                clip, args.out_efc, low_key, args.legacy, args.hold
+                clip, args.out_efc, low_key, args.legacy, args.hold, args.compress
             )
             mark_scaled_efc(args.out_efc, display_w, display_h, output_tile)
             best_decoded = qmet.decode_efc(args.out_efc)[0]
@@ -1277,7 +1451,7 @@ def main() -> int:
             tried = set()
         elif args.lossless:
             clip = base
-            size, line = encode(clip, args.out_efc, key, args.legacy, args.hold)
+            size, line = encode(clip, args.out_efc, key, args.legacy, args.hold, args.compress)
             n565 = int(np.unique(to_565(clip)).size)
             print(f"lossless RGB565  unique={n565}  no denoise, palette, freeze, or hold")
             chosen = {"n": len(clip), "colors": n565, "dz": 0.0, "size": size, "line": line,
@@ -1298,7 +1472,7 @@ def main() -> int:
             else:
                 pal = build_palette_oklab(src, colors, src_key)
                 clip = map_gif(src, pal, src_key, bayer)
-            size, line = encode(clip, args.out_efc, src_key, args.legacy, args.hold)
+            size, line = encode(clip, args.out_efc, src_key, args.legacy, args.hold, args.compress)
             dec = qmet.decode_efc(args.out_efc)[0]
             m = measure_quality(ref, dec, src_key)
             print(f"via-gif colors={colors} bayer={bayer} palette={args.palette}  "
@@ -1343,7 +1517,7 @@ def main() -> int:
                         args.bayer,
                     )
                 path = os.path.join(work, "cand.efc")
-                size, line = encode(clip, path, src_key, args.legacy, args.hold)
+                size, line = encode(clip, path, src_key, args.legacy, args.hold, args.compress)
                 under = size <= args.max_bytes
                 tried.add((len(clip), colors, float(dz)))
                 if defer_quality:
@@ -1408,7 +1582,7 @@ def main() -> int:
                     low_key = resize_key(src_key, coded_w, coded_h)
                     clip = map_ffmpeg_palette(low_src, 128, low_key)
                     path = os.path.join(work, "scaled.efc")
-                    size, line = encode(clip, path, low_key, args.legacy, args.hold)
+                    size, line = encode(clip, path, low_key, args.legacy, args.hold, args.compress)
                     mark_scaled_efc(path, display_w, display_h, output_tile)
                     dec = qmet.decode_efc(path)[0]
                     metrics = measure_quality(ref, dec, src_key)

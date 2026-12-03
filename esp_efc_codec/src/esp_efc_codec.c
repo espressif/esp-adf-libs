@@ -16,17 +16,6 @@
 
 static const char *TAG = "EFC_CODEC";
 
-#ifndef ESP_PLATFORM
-int esp_efc_encode(const uint16_t *frames, const esp_efc_enc_info_t *info, uint8_t **out)
-{
-    int ret = efc_encode(frames, info, out);
-    if (ret < 0) {
-        ESP_LOGE(TAG, "esp_efc_encode failed: %d", ret);
-    }
-    return ret;
-}
-#endif
-
 esp_efc_err_t esp_efc_dec_open(const uint8_t *blob, size_t blob_len,
                                esp_efc_dec_handle_t *handle)
 {
@@ -47,6 +36,30 @@ esp_efc_err_t esp_efc_dec_open(const uint8_t *blob, size_t blob_len,
 #endif
     if (ret != ESP_EFC_OK) {
         ESP_LOGE(TAG, "esp_efc_dec_open failed: %d", (int)ret);
+    }
+    return ret;
+}
+
+esp_efc_err_t esp_efc_dec_open_stream(esp_efc_dec_read_cb_t read_frame, void *ctx,
+                                      esp_efc_dec_handle_t *handle)
+{
+    esp_efc_err_t ret = efc_dec_open_stream(read_frame, ctx, handle);
+#ifdef ESP_EFC_DECODE_4X4_ONLY
+    if (ret == ESP_EFC_OK && !efc_dec_is_fixed4_stream(*handle)) {
+        efc_dec_close(*handle);
+        *handle = NULL;
+        ret = ESP_EFC_ERR_INVALID_DATA;
+    }
+#endif
+#ifdef ESP_EFC_USE_SIMD
+    if (ret == ESP_EFC_OK) {
+        efc_dec_set_memcpy(*handle, esp_efc_memcpy_simd);
+        efc_dec_set_bilinear_row(*handle, esp_efc_bilinear_row_rgb565);
+        efc_dec_set_nn_row(*handle, esp_efc_nn_row_rgb565);
+    }
+#endif
+    if (ret != ESP_EFC_OK) {
+        ESP_LOGE(TAG, "esp_efc_dec_open_stream failed: %d", (int)ret);
     }
     return ret;
 }
