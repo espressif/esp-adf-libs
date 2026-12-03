@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.5
+
+### Bug Fixes
+ 
+ - Fixed code-review related issues
+ - Fixed MP4 file on Mac can not play due to SPS-PPS set wrong
+ - Fixed MP4 file storage create time not aligned to UTC timer
+  
 ## v1.2.4
 
 ### Features
