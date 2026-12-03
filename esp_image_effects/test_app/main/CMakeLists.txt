@@ -4,6 +4,7 @@ set(public_include_dirs     "./")
 
 set(priv_requires           unity
                             fatfs
+                            esp_hw_support
                             esp_timer
                             esp_image_effects)
 

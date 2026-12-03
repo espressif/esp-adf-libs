@@ -16,3 +16,5 @@ void test_esp_imgfx_rotate_get_resolution();
 void test_esp_imgfx_rotate_get_resolution_invalid_handle();
 
 void test_esp_imgfx_rotate_set_cfg();
+void test_esp_imgfx_rotate_formats_and_angles(void);
+void test_esp_imgfx_rotate_invalid_extra(void);

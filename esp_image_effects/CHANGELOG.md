@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.1
+
+### Bug Fixes
+
+- Fixed invalid resolution parameter checks in image effect APIs.
+- Fixed scaling issue in the `scale` module when input and output resolutions are identical.
+- Fixed rotation error for large-resolution images in the `rotate` module.
+
 ## v1.2.0
 
 ### Features

@@ -33,6 +33,7 @@ void rgb888_image_show(uint8_t *image, int32_t width, int32_t height)
             printf("\n");
         }
     }
+    (void)image;
     printf("\n\r");
 }
 

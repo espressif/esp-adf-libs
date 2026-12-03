@@ -21,3 +21,5 @@ void test_esp_imgfx_color_convert_process_insufficient_data();
 void test_esp_imgfx_color_convert_process_insufficient_buffer();
 void test_esp_imgfx_color_convert_process_invalid_parameter();
 void test_esp_imgfx_color_convert_close();
+void test_esp_imgfx_color_convert_matrix_and_spaces(void);
+void test_esp_imgfx_color_convert_invalid_extra(void);
