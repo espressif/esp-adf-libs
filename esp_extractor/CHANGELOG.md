@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.0.8
+
+### Bug Fixes
+
+- Fixed code review related issues
+ - Enhanced parse logic with length check
+ - When MP4 skip do not write AAC header into pool
+ - Fixed FLV audio information parse error
+ - Fixed OGG stream information parse error
+ - Enhanced TS table parse logic
+
 ## v1.0.7
 
 ### Bug Fixes
