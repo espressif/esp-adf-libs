@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.9
+
+### Bug Fixes
+
+- Fixed atomic lock wrongly rollback
+
 ## v1.0.8
 
 ### Bug Fixes
