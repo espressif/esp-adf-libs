@@ -18,3 +18,5 @@ void test_esp_imgfx_scale_close_with_invalid_handle();
 void test_esp_imgfx_scale_get_cfg_with_invalid_handle();
 void test_esp_imgfx_scale_set_cfg_with_invalid_handle();
 void test_esp_imgfx_scale_set_cfg_with_invalid_config();
+void test_esp_imgfx_scale_formats_and_filters(void);
+void test_esp_imgfx_scale_invalid_extra(void);

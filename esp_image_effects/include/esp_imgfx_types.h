@@ -120,7 +120,7 @@ esp_imgfx_err_t esp_imgfx_get_bits_per_pixel(esp_imgfx_pixel_fmt_t pixel_fmt, ui
  * @return
  *       - ESP_IMGFX_ERR_OK                 Operation successful
  *       - ESP_IMGFX_ERR_NOT_SUPPORTED      Unsupported format combination
- *       - ESP_IMGFX_ERR_INVALID_PARAMETER  Invalid pixel format or image_size is NULL
+ *       - ESP_IMGFX_ERR_INVALID_PARAMETER  Invalid pixel format, resolution or image_size is NULL
  */
 esp_imgfx_err_t esp_imgfx_get_image_size(esp_imgfx_pixel_fmt_t pixel_fmt, const esp_imgfx_resolution_t *res, uint32_t *image_size);
 

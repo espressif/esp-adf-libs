@@ -17,3 +17,5 @@ void test_esp_imgfx_crop_process_insufficient_output_buffer();
 void test_esp_imgfx_crop_process();
 void test_esp_imgfx_crop_close_invalid_handle();
 void test_esp_imgfx_crop_close();
+void test_esp_imgfx_crop_formats_and_reconfig(void);
+void test_esp_imgfx_crop_invalid_extra(void);

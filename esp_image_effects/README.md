@@ -23,7 +23,7 @@ ESP Image Effects (ESP_IMGFX) is an image processing engine that integrates basi
 - Supported bypass
 - Supported arbitrary input resolutions
 - Supported clockwise rotation at any degree
-- Supported ESP_IMG_PIXEL_FMT_Y/RGB565/BGR565/RGB888/BGR888/YUV_PACKET
+- Supported ESP_IMG_PIXEL_FMT_RGB565/BGR565/RGB888/BGR888/ARGB888/ABGR888/YUV_PACKET
 - Supported faster clockwise rotation algorithm for specific degrees formats resolutions
 
 ## IMAGE SCALE
@@ -31,7 +31,7 @@ ESP Image Effects (ESP_IMGFX) is an image processing engine that integrates basi
 - Supported bypass
 - Supported arbitrary input resolutions
 - Supported both upscaling and downscaling operations
-- Supported ESP_IMG_PIXEL_FMT_RGB565/BGR565/RGB888/BGR888/YUV_PACKET/YUYV/UYVY
+- Supported ESP_IMG_PIXEL_FMT_RGB565/BGR565/RGB888/BGR888/ARGB888/ABGR888/YUV_PACKET/YUYV/UYVY
 - YUYV/UYVY scaling requires even output width and height
 - Supported multiple filter algorithms: optimized downsampling and bilinear interpolation
 
@@ -40,7 +40,7 @@ ESP Image Effects (ESP_IMGFX) is an image processing engine that integrates basi
 - Supported bypass
 - Supported arbitrary input resolutions
 - Supported flexible region selection
-- Supported ESP_IMG_PIXEL_FMT_Y/RGB565/BGR565/RGB888/BGR888/YUV_PACKET/YUYV/UYVY
+- Supported ESP_IMG_PIXEL_FMT_Y/RGB565/BGR565/RGB888/BGR888/ARGB888/ABGR888/YUV_PACKET/YUYV/UYVY
 
 # PERFORMANCE
 

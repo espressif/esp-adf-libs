@@ -381,3 +381,138 @@ __exit:
     }
     esp_imgfx_crop_close(handle);
 }
+
+void test_esp_imgfx_crop_formats_and_reconfig(void)
+{
+    static const esp_imgfx_pixel_fmt_t s_fmts[] = {
+        ESP_IMGFX_PIXEL_FMT_Y,
+        ESP_IMGFX_PIXEL_FMT_RGB565_LE,
+        ESP_IMGFX_PIXEL_FMT_BGR565_LE,
+        ESP_IMGFX_PIXEL_FMT_RGB565_BE,
+        ESP_IMGFX_PIXEL_FMT_BGR565_BE,
+        ESP_IMGFX_PIXEL_FMT_RGB888,
+        ESP_IMGFX_PIXEL_FMT_BGR888,
+        ESP_IMGFX_PIXEL_FMT_YUV_PACKET,
+        ESP_IMGFX_PIXEL_FMT_YUYV,
+        ESP_IMGFX_PIXEL_FMT_UYVY,
+        ESP_IMGFX_PIXEL_FMT_ARGB888,
+        ESP_IMGFX_PIXEL_FMT_ABGR888,
+    };
+    const esp_imgfx_resolution_t in_res = {38, 26};
+    uint8_t *in_buf = NULL;
+    uint8_t *out_buf = NULL;
+    uint8_t *exp_buf = NULL;
+    TEST_ASSERT_EQUAL(0, posix_memalign((void **)&in_buf, 128, 38 * 26 * 4));
+    TEST_ASSERT_EQUAL(0, posix_memalign((void **)&out_buf, 128, 38 * 26 * 4));
+    TEST_ASSERT_EQUAL(0, posix_memalign((void **)&exp_buf, 128, 38 * 26 * 4));
+
+    bool all_ok = true;
+    for (size_t i = 0; i < sizeof(s_fmts) / sizeof(s_fmts[0]) && all_ok; i++) {
+        esp_imgfx_pixel_fmt_t fmt = s_fmts[i];
+        uint16_t bpp = 0;
+        uint32_t in_size = 0;
+        uint32_t out_size = 0;
+        if (esp_imgfx_get_bits_per_pixel(fmt, &bpp) != ESP_IMGFX_ERR_OK ||
+            esp_imgfx_get_image_size(fmt, &in_res, &in_size) != ESP_IMGFX_ERR_OK) {
+            all_ok = false;
+            break;
+        }
+        uint32_t row_bytes = ((uint32_t)in_res.width * bpp) >> 3;
+        for (int y = 0; y < in_res.height; y++) {
+            for (uint32_t b = 0; b < row_bytes; b++) {
+                in_buf[y * row_bytes + b] = (uint8_t)((y * 53u + b * 19u + 0x23u) & 0xFFu);
+            }
+        }
+
+        esp_imgfx_crop_cfg_t cfg = {
+            .in_res = in_res,
+            .in_pixel_fmt = fmt,
+            .cropped_res = {20, 13},
+            .x_pos = 6,
+            .y_pos = 5,
+        };
+        esp_imgfx_crop_handle_t h = NULL;
+        if (esp_imgfx_crop_open(&cfg, &h) != ESP_IMGFX_ERR_OK ||
+            esp_imgfx_get_image_size(fmt, &cfg.cropped_res, &out_size) != ESP_IMGFX_ERR_OK) {
+            all_ok = false;
+            break;
+        }
+
+        uint32_t crop_row_bytes = ((uint32_t)cfg.cropped_res.width * bpp) >> 3;
+        uint32_t x_byte = ((uint32_t)cfg.x_pos * bpp) >> 3;
+        for (int y = 0; y < cfg.cropped_res.height; y++) {
+            memcpy(exp_buf + y * crop_row_bytes,
+                   in_buf + (cfg.y_pos + y) * row_bytes + x_byte,
+                   crop_row_bytes);
+        }
+        memset(out_buf, 0xCC, out_size);
+        esp_imgfx_data_t in_d = {.data = in_buf, .data_len = in_size};
+        esp_imgfx_data_t out_d = {.data = out_buf, .data_len = out_size};
+        all_ok = (esp_imgfx_crop_process(h, &in_d, &out_d) == ESP_IMGFX_ERR_OK) && (memcmp(exp_buf, out_buf, out_size) == 0);
+
+        if (all_ok) {
+            cfg.x_pos = 0;
+            cfg.y_pos = 0;
+            cfg.cropped_res = in_res;
+            out_d.data_len = in_size;
+            memset(out_buf, 0, in_size);
+            all_ok = (esp_imgfx_crop_set_cfg(h, &cfg) == ESP_IMGFX_ERR_OK) && (esp_imgfx_crop_process(h, &in_d, &out_d) == ESP_IMGFX_ERR_OK) && (memcmp(in_buf, out_buf, in_size) == 0);
+        }
+        esp_imgfx_crop_close(h);
+    }
+
+    free(in_buf);
+    free(out_buf);
+    free(exp_buf);
+    TEST_ASSERT_TRUE(all_ok);
+}
+
+void test_esp_imgfx_crop_invalid_extra(void)
+{
+    esp_imgfx_crop_handle_t handle = NULL;
+    esp_imgfx_crop_cfg_t cfg = {
+        .in_res = {-32, 32},
+        .in_pixel_fmt = ESP_IMGFX_PIXEL_FMT_RGB888,
+        .cropped_res = {16, 16},
+        .x_pos = 0,
+        .y_pos = 0,
+    };
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_INVALID_PARAMETER, esp_imgfx_crop_open(&cfg, NULL));
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_INVALID_PARAMETER, esp_imgfx_crop_open(&cfg, &handle));
+    cfg.in_res = (esp_imgfx_resolution_t) {32, -32};
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_INVALID_PARAMETER, esp_imgfx_crop_open(&cfg, &handle));
+    cfg.in_res = (esp_imgfx_resolution_t) {32, 32};
+    cfg.cropped_res = (esp_imgfx_resolution_t) {-16, 16};
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_INVALID_PARAMETER, esp_imgfx_crop_open(&cfg, &handle));
+
+    cfg.in_res = (esp_imgfx_resolution_t) {100, 100};
+    cfg.cropped_res = (esp_imgfx_resolution_t) {60, 60};
+    cfg.x_pos = 50;
+    cfg.y_pos = 50;
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_INVALID_PARAMETER, esp_imgfx_crop_open(&cfg, &handle));
+
+    cfg.cropped_res = (esp_imgfx_resolution_t) {50, 50};
+    cfg.x_pos = 0;
+    cfg.y_pos = 0;
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_OK, esp_imgfx_crop_open(&cfg, &handle));
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_INVALID_PARAMETER, esp_imgfx_crop_get_cfg(handle, NULL));
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_INVALID_PARAMETER, esp_imgfx_crop_set_cfg(handle, NULL));
+
+    uint8_t *in_buf = (uint8_t *)malloc(100 * 100 * 3);
+    uint8_t *out_buf = (uint8_t *)malloc(50 * 50 * 3);
+    TEST_ASSERT_NOT_NULL(in_buf);
+    TEST_ASSERT_NOT_NULL(out_buf);
+    esp_imgfx_data_t in_d = {.data = in_buf, .data_len = 100 * 100 * 3 - 1};
+    esp_imgfx_data_t out_d = {.data = out_buf, .data_len = 50 * 50 * 3};
+    esp_imgfx_err_t err_lack = esp_imgfx_crop_process(handle, &in_d, &out_d);
+
+    in_d.data_len = 100 * 100 * 3;
+    out_d.data_len = 50 * 50 * 3 - 1;
+    esp_imgfx_err_t err_buf = esp_imgfx_crop_process(handle, &in_d, &out_d);
+
+    free(in_buf);
+    free(out_buf);
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_OK, esp_imgfx_crop_close(handle));
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_DATA_LACK, err_lack);
+    TEST_ASSERT_EQUAL(ESP_IMGFX_ERR_BUFF_NOT_ENOUGH, err_buf);
+}
