@@ -12,6 +12,42 @@ trigger_adf_libs_ut_ci_pipeline:
     branch: "master"
     strategy: depend
 
+trigger_gmf_regression:
+  stage: trigger
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME !~ /^release\/v2\./'
+      when: manual
+      allow_failure: true
+  inherit:
+    variables: false
+  variables:
+    UPSTREAM_COMPONENT: "auto"
+    UPSTREAM_PROJECT_PATH: "$CI_PROJECT_PATH"
+    UPSTREAM_SHA: "$CI_COMMIT_SHA"
+    UPSTREAM_BASE_SHA: "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+  trigger:
+    project: adf/multimedia/esp-gmf
+    branch: ci/regression
+    strategy: depend
+
+trigger_adf_regression:
+  stage: trigger
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME !~ /^release\/v2\./'
+      when: manual
+      allow_failure: true
+  inherit:
+    variables: false
+  variables:
+    UPSTREAM_COMPONENT: "auto"
+    UPSTREAM_PROJECT_PATH: "$CI_PROJECT_PATH"
+    UPSTREAM_SHA: "$CI_COMMIT_SHA"
+    UPSTREAM_BASE_SHA: "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+  trigger:
+    project: adf/esp-adf-internal
+    branch: ci/regression
+    strategy: depend
+
 # TEMPORARY: placeholder to keep MRs targeting `master` green.
 # TODO: remove once a real CI pipeline for the new component layout is added.
 noop_master_mr:

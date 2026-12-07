@@ -15,8 +15,9 @@ jobs:
       - name: Upload components to component service
         uses: espressif/upload-components-ci-action@v1
         with:
+          # esp_h264 has been migrated to https://github.com/espressif/esp-h264-component
+          # (published at https://components.espressif.com/components/espressif/esp_h264)
           directories: >
-            esp_h264;
             esp_audio_codec;
             esp_muxer;
             esp_new_jpeg;
