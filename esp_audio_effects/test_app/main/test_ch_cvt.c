@@ -6,6 +6,8 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "unity.h"
@@ -351,24 +353,31 @@ TEST_CASE("Channel Convert branch test", "AUDIO_EFFECT")
     ret = esp_ae_ch_cvt_open(&config, &channel_handle);
     TEST_ASSERT_EQUAL(ret, ESP_AE_ERR_OK);
     ESP_LOGI(TAG, "esp_ae_ch_cvt_process");
-    char in_samples[100];
-    char out_samples[100];
-    int sample_num = 10;
+    const int sample_num = 10;
+    /* 8->3 ch, 16-bit: in 10*8*2 bytes, out 10*3*2 bytes; adjacent char[100] pairs overlap
+     * logically and trip ch_cvt_bufs_overlap() in the prebuilt library. */
+    char in_samples[sample_num * 8 * (16 >> 3)];
+    char out_samples[sample_num * 3 * (16 >> 3)];
     ESP_LOGI(TAG, "test1");
     ret = esp_ae_ch_cvt_process(NULL, sample_num, (esp_ae_sample_t)in_samples, (esp_ae_sample_t)out_samples);
-    TEST_ASSERT_EQUAL(ret, ESP_AE_ERR_INVALID_PARAMETER);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, ret);
     ESP_LOGI(TAG, "test2");
     ret = esp_ae_ch_cvt_process(channel_handle, sample_num, NULL, (esp_ae_sample_t)out_samples);
-    TEST_ASSERT_EQUAL(ret, ESP_AE_ERR_INVALID_PARAMETER);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, ret);
     ESP_LOGI(TAG, "test3");
     ret = esp_ae_ch_cvt_process(channel_handle, sample_num, (esp_ae_sample_t)in_samples, NULL);
-    TEST_ASSERT_EQUAL(ret, ESP_AE_ERR_INVALID_PARAMETER);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, ret);
     ESP_LOGI(TAG, "test4");
     ret = esp_ae_ch_cvt_process(channel_handle, 0, (esp_ae_sample_t)in_samples, (esp_ae_sample_t)out_samples);
-    TEST_ASSERT_EQUAL(ret, ESP_AE_ERR_INVALID_PARAMETER);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, ret);
     ESP_LOGI(TAG, "test5");
-    ret = esp_ae_ch_cvt_process(channel_handle, 10, (esp_ae_sample_t)in_samples, (esp_ae_sample_t)out_samples);
-    TEST_ASSERT_EQUAL(ret, ESP_AE_ERR_OK);
+    ret = esp_ae_ch_cvt_process(channel_handle, sample_num, (esp_ae_sample_t)in_samples,
+                                (esp_ae_sample_t)in_samples);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, ret);
+    ESP_LOGI(TAG, "test6");
+    ret = esp_ae_ch_cvt_process(channel_handle, sample_num, (esp_ae_sample_t)in_samples,
+                                (esp_ae_sample_t)out_samples);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, ret);
     ESP_LOGI(TAG, "esp_ae_ch_cvt_deintlv_process");
     char in_samples_1[2][100] = {0};
     char out_samples_1[2][100] = {0};
@@ -442,4 +451,57 @@ TEST_CASE("Channel Convert interleave vs deinterleave consistency test", "AUDIO_
             }
         }
     }
+}
+
+TEST_CASE("Channel Convert full-scale negative mono keeps sign", "AUDIO_EFFECT")
+{
+    esp_ae_ch_cvt_cfg_t cfg = {
+        .sample_rate = 8000,
+        .bits_per_sample = 32,
+        .src_ch = 1,
+        .dest_ch = 1,
+        .weight = NULL,
+        .weight_len = 0,
+    };
+    esp_ae_ch_cvt_handle_t handle = NULL;
+    int32_t in[4] = {INT32_MIN, INT32_MIN, INT32_MIN, INT32_MIN};
+    int32_t out[4] = {0};
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_ch_cvt_open(&cfg, &handle));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_ch_cvt_process(handle, 4, in, out));
+    for (int i = 0; i < 4; i++) {
+        TEST_ASSERT_EQUAL_INT32(INT32_MIN, out[i]);
+    }
+    esp_ae_ch_cvt_close(handle);
+}
+
+TEST_CASE("Channel Convert reject in-place buffers", "AUDIO_EFFECT")
+{
+    esp_ae_ch_cvt_cfg_t cfg = {
+        .sample_rate = 8000,
+        .bits_per_sample = 16,
+        .src_ch = 1,
+        .dest_ch = 1,
+        .weight = NULL,
+        .weight_len = 0,
+    };
+    esp_ae_ch_cvt_handle_t handle = NULL;
+    int16_t buf[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+    int16_t expect[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_ch_cvt_open(&cfg, &handle));
+    /* Same channel count and the same pointer is a no-op. */
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_ch_cvt_process(handle, 8, buf, buf));
+    TEST_ASSERT_EQUAL_MEMORY(expect, buf, sizeof(buf));
+    esp_ae_ch_cvt_close(handle);
+
+    cfg.src_ch = 2;
+    cfg.dest_ch = 1;
+    handle = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_ch_cvt_open(&cfg, &handle));
+    int16_t shared[8] = {0};
+    int16_t other[8] = {0};
+    esp_ae_sample_t in_ch[2] = {shared, other};
+    esp_ae_sample_t out_ch[1] = {shared};
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER,
+                      esp_ae_ch_cvt_deintlv_process(handle, 8, in_ch, out_ch));
+    esp_ae_ch_cvt_close(handle);
 }

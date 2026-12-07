@@ -47,12 +47,13 @@ typedef struct {
 } esp_audio_enc_ops_t;
 
 /**
- * @brief  Get available customer encoder type for `esp_audio_dec_register`
+ * @brief  Get available customer encoder type for `esp_audio_enc_register`
  *
  * @note  If user want to register a customized frame encoder and avoid overwriting the existed one,
  *        It's better to get an identified customized type using this API.
  *
  * @return
+ *       - 0x20..0x40                      First customized type which is not registered yet
  */
 esp_audio_type_t esp_audio_enc_get_avail_type(void);
 
@@ -63,7 +64,7 @@ esp_audio_type_t esp_audio_enc_get_avail_type(void);
  *        Register library only keep pointer to it to save memory usage.
  *
  * @param[in]   enc_type  Encoder type
- * @param[out]  enc_ops   Pointer to audio encoder operation functions
+ * @param[in]   enc_ops   Pointer to audio encoder operation functions
  *
  * @return
  *       - ESP_AUDIO_ERR_OK                 On success

@@ -43,6 +43,8 @@ ESP Audio Codec 支持以下功能特性：
   - LC3
   - SBC
   - G722
+  - G726
+  - Microsoft ADPCM
 * 支持所有编码器均可通过统一 API 操作，参见 [esp_audio_enc.h](include/encoder/esp_audio_enc.h)
 * 支持通过 `esp_audio_enc_register` 注册自定义编码器或覆盖默认编码器
 * 支持通过 `esp_audio_enc_register_default` 注册所有支持的编码器，并通过 menuconfig 进行管理
@@ -119,6 +121,22 @@ ESP Audio Codec 支持以下功能特性：
 - 比特率 (bps)：48000, 56000, 64000
 - 支持 48 kbps 和 56 kbps 下的打包模式
 - 可配置帧时长
+
+**G726**    
+- 采样率 (Hz)：8000    
+- 声道数：单声道    
+- 采样位宽：16 位    
+- 比特率 (bps)：16000, 24000, 32000, 40000
+- 支持打包模式（RFC 3551，高位优先，将 2/3/4/5 bit 码字打包进字节）和非打包模式（每个码字占一个字节）
+- 可配置帧时长
+
+**Microsoft ADPCM**
+- 采样率由配置指定
+- 声道数：单声道、双声道
+- PCM 采样位宽：16 位
+- 编码位宽：4 bit
+- 块大小最大 4096 字节，例如 256 或 1024
+- 编码器固定使用预测系数对 0
   
 ## 解码器   
 
@@ -135,6 +153,8 @@ ESP Audio Codec 支持以下功能特性：
   - SBC
   - LC3
   - G722
+  - G726
+  - Microsoft ADPCM
 * 支持通过统一接口操作，参见 [esp_audio_dec.h](include/encoder/esp_audio_dec.h)
 * 支持通过 `esp_audio_dec_register` 注册自定义解码器或覆盖默认解码器
 * 支持通过 `esp_audio_dec_register_default` 注册所有支持的解码器，并通过 menuconfig 进行管理
@@ -211,6 +231,21 @@ ESP Audio Codec 支持以下功能特性：
 - 采样位宽：16 位    
 - 比特率 (bps)：48000, 56000, 64000
 - 支持打包模式解码
+
+**G726**    
+- 采样率 (Hz)：8000    
+- 声道数：单声道    
+- 采样位宽：16 位    
+- 比特率 (bps)：16000, 24000, 32000, 40000
+- 支持打包模式解码，打包方式必须与编码器一致
+
+**Microsoft ADPCM**
+- 采样率由配置指定
+- 声道数：单声道、双声道
+- PCM 采样位宽：16 位
+- 编码位宽：4 bit
+- 按整块解码，块大小最大 4096 字节
+- 末尾不足一块的数据返回数据不足，由调用方丢弃
   
 ## 简单解码器   
 
@@ -233,6 +268,8 @@ ESP Audio Codec 支持以下功能特性：
 |       M4A      | 支持 MP3、AAC、ALAC <br> 仅支持 MOOV 之后的 MDAT  |
 |       TS       | 支持 MP3、AAC                                    |
 |       G711     | 支持 G711A、G711U                                |
+|       G726     | 仅支持原始 G726                                   |
+|       MS ADPCM | 仅支持原始 Microsoft ADPCM                        |
 |       SBC      | 支持 SBC 和 MSBC                                 |
 |       LC3      | 支持 LC3                                         |
 |       OPUS     | 仅支持原始 opus                                   |

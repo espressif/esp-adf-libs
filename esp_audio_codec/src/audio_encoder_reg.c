@@ -56,6 +56,14 @@ esp_audio_err_t esp_audio_enc_register_default(void)
 #ifdef CONFIG_AUDIO_ENCODER_G722_SUPPORT
     ret |= esp_g722_enc_register();
 #endif /* CONFIG_AUDIO_ENCODER_G722_SUPPORT */
+
+#ifdef CONFIG_AUDIO_ENCODER_G726_SUPPORT
+    ret |= esp_g726_enc_register();
+#endif /* CONFIG_AUDIO_ENCODER_G726_SUPPORT */
+
+#ifdef CONFIG_AUDIO_ENCODER_MS_ADPCM_SUPPORT
+    ret |= esp_ms_adpcm_enc_register();
+#endif /* CONFIG_AUDIO_ENCODER_MS_ADPCM_SUPPORT */
     return ret;
 }
 
@@ -105,4 +113,12 @@ void esp_audio_enc_unregister_default(void)
 #ifdef CONFIG_AUDIO_ENCODER_G722_SUPPORT
     esp_audio_enc_unregister(ESP_AUDIO_TYPE_G722);
 #endif /* CONFIG_AUDIO_ENCODER_G722_SUPPORT */
+
+#ifdef CONFIG_AUDIO_ENCODER_G726_SUPPORT
+    esp_audio_enc_unregister(ESP_AUDIO_TYPE_G726);
+#endif /* CONFIG_AUDIO_ENCODER_G726_SUPPORT */
+
+#ifdef CONFIG_AUDIO_ENCODER_MS_ADPCM_SUPPORT
+    esp_audio_enc_unregister(ESP_AUDIO_TYPE_MS_ADPCM);
+#endif /* CONFIG_AUDIO_ENCODER_MS_ADPCM_SUPPORT */
 }

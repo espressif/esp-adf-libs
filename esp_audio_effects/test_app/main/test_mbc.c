@@ -6,6 +6,8 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "unity.h"
@@ -630,4 +632,74 @@ TEST_CASE("MBC interleave vs deinterleave consistency test", "AUDIO_EFFECT")
             }
         }
     }
+}
+
+static void mbc_unity_para(esp_ae_mbc_para_t *para)
+{
+    para->threshold = -20.0f;
+    para->ratio = 1.0f;
+    para->makeup_gain = 0.0f;
+    para->attack_time = 10;
+    para->release_time = 100;
+    para->hold_time = 10;
+    para->knee_width = 0.0f;
+}
+
+TEST_CASE("MBC full-scale negative 32-bit does not flip sign", "AUDIO_EFFECT")
+{
+    const int samples = 1600;
+    esp_ae_mbc_config_t cfg = {
+        .sample_rate = 16000,
+        .channel = 1,
+        .bits_per_sample = 32,
+        .fc = {200, 1000, 4000},
+    };
+    for (int i = 0; i < ESP_AE_MBC_BAND_IDX_MAX; i++) {
+        mbc_unity_para(&cfg.mbc_para[i]);
+    }
+    esp_ae_mbc_handle_t handle = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mbc_open(&cfg, &handle));
+    int32_t *in = calloc(samples, sizeof(int32_t));
+    int32_t *out = calloc(samples, sizeof(int32_t));
+    TEST_ASSERT_NOT_NULL(in);
+    TEST_ASSERT_NOT_NULL(out);
+    for (int i = 0; i < samples; i++) {
+        in[i] = INT32_MIN;
+    }
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mbc_process(handle, samples, in, out));
+    for (int i = samples - 160; i < samples; i++) {
+        TEST_ASSERT_TRUE(out[i] < 0);
+        TEST_ASSERT_TRUE(out[i] <= (INT32_MIN / 2));
+    }
+    free(in);
+    free(out);
+    esp_ae_mbc_close(handle);
+}
+
+TEST_CASE("MBC open failure clears handle and rejects null channel", "AUDIO_EFFECT")
+{
+    esp_ae_mbc_config_t cfg = {
+        .sample_rate = 16000,
+        .channel = 0,
+        .bits_per_sample = 16,
+        .fc = {200, 1000, 4000},
+    };
+    for (int i = 0; i < ESP_AE_MBC_BAND_IDX_MAX; i++) {
+        mbc_unity_para(&cfg.mbc_para[i]);
+    }
+    esp_ae_mbc_handle_t handle = (esp_ae_mbc_handle_t)1;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_mbc_open(&cfg, &handle));
+    TEST_ASSERT_NULL(handle);
+    esp_ae_mbc_close(NULL);
+
+    cfg.channel = 2;
+    handle = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_mbc_open(&cfg, &handle));
+    int16_t in0[8] = {0};
+    int16_t out0[8] = {0};
+    int16_t out1[8] = {0};
+    esp_ae_sample_t in_ch[2] = {in0, NULL};
+    esp_ae_sample_t out_ch[2] = {out0, out1};
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_mbc_deintlv_process(handle, 8, in_ch, out_ch));
+    esp_ae_mbc_close(handle);
 }

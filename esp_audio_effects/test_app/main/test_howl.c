@@ -761,3 +761,53 @@ TEST_CASE("Howl threshold change affects output", "[howl][setget]")
     esp_ae_howl_close(h1);
     esp_ae_howl_close(h2);
 }
+
+TEST_CASE("Howl channels do not share notch state", "[howl][channel]")
+{
+    esp_ae_howl_cfg_t mono_cfg;
+    esp_ae_howl_cfg_t stereo_cfg;
+    howl_default_cfg(&mono_cfg);
+    howl_default_cfg(&stereo_cfg);
+    mono_cfg.channel = 1;
+    stereo_cfg.channel = 2;
+    mono_cfg.sample_rate = 16000;
+    stereo_cfg.sample_rate = 16000;
+    esp_ae_howl_handle_t mono = NULL;
+    esp_ae_howl_handle_t stereo = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_howl_open(&mono_cfg, &mono));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_howl_open(&stereo_cfg, &stereo));
+    uint32_t mono_bytes = 0;
+    uint32_t stereo_bytes = 0;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_howl_get_frame_size(mono, &mono_bytes));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_howl_get_frame_size(stereo, &stereo_bytes));
+    TEST_ASSERT_EQUAL_UINT32(mono_bytes * 2, stereo_bytes);
+    uint32_t samples = mono_bytes / sizeof(int16_t);
+    int16_t *mono_in = calloc(samples, sizeof(int16_t));
+    int16_t *mono_out = calloc(samples, sizeof(int16_t));
+    int16_t *stereo_in = calloc(samples * 2, sizeof(int16_t));
+    int16_t *stereo_out = calloc(samples * 2, sizeof(int16_t));
+    TEST_ASSERT_NOT_NULL(mono_in);
+    TEST_ASSERT_NOT_NULL(mono_out);
+    TEST_ASSERT_NOT_NULL(stereo_in);
+    TEST_ASSERT_NOT_NULL(stereo_out);
+    for (int frame = 0; frame < 8; frame++) {
+        for (uint32_t i = 0; i < samples; i++) {
+            uint32_t n = frame * samples + i;
+            int16_t tone = (int16_t)(16000.0f * sinf(2.0f * 3.1415926f * 1000.0f * n / 16000.0f));
+            mono_in[i] = tone;
+            stereo_in[i * 2] = tone;
+            stereo_in[i * 2 + 1] = 0;
+        }
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_howl_process(mono, mono_in, mono_out));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_howl_process(stereo, stereo_in, stereo_out));
+        for (uint32_t i = 0; i < samples; i++) {
+            TEST_ASSERT_EQUAL_INT16(mono_out[i], stereo_out[i * 2]);
+        }
+    }
+    free(mono_in);
+    free(mono_out);
+    free(stereo_in);
+    free(stereo_out);
+    esp_ae_howl_close(mono);
+    esp_ae_howl_close(stereo);
+}

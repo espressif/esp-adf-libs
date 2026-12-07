@@ -24,8 +24,10 @@ extern "C" {
  *         under different input signal logarithmic amplitudes. The setting of `point` and `knee_width` forms the
  *         dynamic range curve, where `point` determine where to start applying different control curves,
  *         and `knee_width` determines the smoothness of the curve's inflection point.
- *         For example, if the user wants to implement a compressor，can set three points (0.0, -10.0), (-50.0, -50.0), (-100.0, 100.0),
- *         it stated a compression curve with a threshold of -50 and a ratio of 1.25.
+ *         For example, if the user wants to implement a compressor，can set three points (0.0, -10.0), (-50.0, -50.0), (-100.0, -100.0),
+ *         it stated a compression curve with a threshold of -50 and a ratio of 2.0 (above the threshold 10 dB of input maps
+ *         to 0 dB of output, everything below is passed through unchanged).
+ *         Note that `y` is limited to [-100.0, 0.0] as well, so a point such as (-100.0, +100.0) is rejected by the parameter check.
  *         `attack_time`, `release_time`, and `hold_time` are used to adjust the time parameters during compression or expansion processes, affecting the
  *         response speed and smoothness of the signal. `makeup_gain` is applied to lift or reduce the overall signal.
  *

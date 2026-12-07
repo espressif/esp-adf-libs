@@ -631,3 +631,81 @@ TEST_CASE("ALC interleave vs deinterleave consistency test", "AUDIO_EFFECT")
         }
     }
 }
+
+static void alc_fill_neg_full(uint8_t *buf, int sample_count, int bits)
+{
+    for (int i = 0; i < sample_count; i++) {
+        if (bits == 16) {
+            ((int16_t *)buf)[i] = INT16_MIN;
+        } else if (bits == 32) {
+            ((int32_t *)buf)[i] = INT32_MIN;
+        } else {
+            buf[i * 3] = 0x00;
+            buf[i * 3 + 1] = 0x00;
+            buf[i * 3 + 2] = 0x80;
+        }
+    }
+}
+
+TEST_CASE("ALC full-scale negative does not flip sign", "AUDIO_EFFECT")
+{
+    const int bits_list[] = {16, 24, 32};
+    const int samples = 800;
+    for (int b = 0; b < 3; b++) {
+        int bits = bits_list[b];
+        int bytes = samples * (bits / 8);
+        esp_ae_alc_cfg_t cfg = {
+            .sample_rate = 8000,
+            .channel = 1,
+            .bits_per_sample = bits,
+        };
+        esp_ae_alc_handle_t handle = NULL;
+        uint8_t *in = calloc(1, bytes);
+        uint8_t *out = calloc(1, bytes);
+        TEST_ASSERT_NOT_NULL(in);
+        TEST_ASSERT_NOT_NULL(out);
+        alc_fill_neg_full(in, samples, bits);
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_open(&cfg, &handle));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_set_transit_time(handle, 10));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_set_gain(handle, 0, 0));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_process(handle, samples, in, out));
+        /* Gain 0 still slews with the level detector, so the frame is not a copy. */
+        for (int i = 0; i < samples; i++) {
+            int32_t v = ae_test_read_sample(out + i * (bits / 8), bits);
+            TEST_ASSERT_TRUE(v < 0);
+        }
+
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_set_gain(handle, 0, 63));
+        memset(out, 0, bytes);
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_process(handle, samples, in, out));
+        /* One frame does not finish the ramp to +63 dB. The sample must stay negative. */
+        for (int i = 0; i < samples; i++) {
+            int32_t v = ae_test_read_sample(out + i * (bits / 8), bits);
+            TEST_ASSERT_TRUE(v < 0);
+        }
+        free(in);
+        free(out);
+        esp_ae_alc_close(handle);
+    }
+}
+
+TEST_CASE("ALC reject channel index out of range", "AUDIO_EFFECT")
+{
+    esp_ae_alc_cfg_t cfg = {
+        .sample_rate = 8000,
+        .channel = 2,
+        .bits_per_sample = 16,
+    };
+    esp_ae_alc_handle_t handle = NULL;
+    int8_t gain = 0;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_open(&cfg, &handle));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_alc_set_gain(handle, 2, 0));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_alc_set_gain(handle, 255, 1));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_INVALID_PARAMETER, esp_ae_alc_get_gain(handle, 2, &gain));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_set_gain(handle, 1, 3));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_get_gain(handle, 1, &gain));
+    TEST_ASSERT_EQUAL_INT8(3, gain);
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_alc_get_gain(handle, 0, &gain));
+    TEST_ASSERT_EQUAL_INT8(0, gain);
+    esp_ae_alc_close(handle);
+}

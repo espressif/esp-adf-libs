@@ -84,6 +84,10 @@ typedef enum {
                                                                                              only supports input data with a size of one encoded frame */
     ESP_AUDIO_SIMPLE_DEC_TYPE_G722       = ESP_AUDIO_TYPE_G722,                         /*!< Simple decoder for G722,
                                                                                              only supports input data with a size of one encoded frame */
+    ESP_AUDIO_SIMPLE_DEC_TYPE_G726       = ESP_AUDIO_TYPE_G726,                         /*!< Simple decoder for G726,
+                                                                                             only supports input data with a size of one encoded frame */
+    ESP_AUDIO_SIMPLE_DEC_TYPE_MS_ADPCM   = ESP_AUDIO_TYPE_MS_ADPCM,                     /*!< Simple decoder for Microsoft-ADPCM,
+                                                                                             only supports input data with a size of one encoded frame */
     ESP_AUDIO_SIMPLE_DEC_TYPE_CUSTOM     = 0x1,                                         /*!< Customized simple decoder type start */
     ESP_AUDIO_SIMPLE_DEC_TYPE_CUSTOM_MAX = 0x10,                                        /*!< Customized simple decoder type end */
 } esp_audio_simple_dec_type_t;

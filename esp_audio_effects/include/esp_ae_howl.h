@@ -211,7 +211,8 @@ esp_ae_err_t esp_ae_howl_get_pnpr_th(esp_ae_howl_handle_t handle, float *pnpr_th
 /**
  * @brief  Set the IMSD (Inter-Frame Magnitude Spectral Deviation) threshold
  *
- * @note  This only takes effect when IMSD is enabled (enable_imsd is true)
+ * @note  The value is stored and returned by esp_ae_howl_get_imsd_th() whether or not IMSD is
+ *        enabled; it only affects the decision when enable_imsd is true
  *        Can be called at any time after `esp_ae_howl_open`, including during processing. This function is not thread-safe;
  *        avoid concurrent calls with process on the same handle
  *

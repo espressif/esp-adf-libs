@@ -41,6 +41,8 @@ The ESP Audio Codec supports the following features:
   - LC3
   - SBC
   - G722
+  - G726
+  - Microsoft ADPCM
 * Supports operate all encoder through common API see [esp_audio_enc.h](include/encoder/esp_audio_enc.h)
 * Supports customized encoder through `esp_audio_enc_register` or overwrite default encoder
 * Supports register all supported encoder through `esp_audio_enc_register_default` and manager it by menuconfig
@@ -118,6 +120,22 @@ Details for the supported encoders are as follow:
 - Support packed mode for 48 kbps and 56 kbps
 - Configurable frame duration
 
+**G726**    
+- Encoding sample rates (Hz): 8000    
+- Encoding channel num: mono    
+- Encoding bits per sample: 16 bits    
+- Encoding bitrate (bps): 16000, 24000, 32000, 40000
+- Support packed mode (RFC 3551 MSB-first, packing 2/3/4/5-bit codewords into bytes) and unpacked mode (one codeword per byte)
+- Configurable frame duration
+
+**Microsoft ADPCM**
+- Encoding sample rate: set by configuration
+- Encoding channel num: mono, dual
+- PCM bits per sample: 16 bits
+- Encoded bits per sample: 4 bits
+- Block size: up to 4096 bytes, for example 256 or 1024
+- Encoder always uses predictor coefficient pair 0
+
 ## Decoder   
 
 * Following decoders are supported:
@@ -133,6 +151,8 @@ Details for the supported encoders are as follow:
   - SBC
   - LC3
   - G722
+  - G726
+  - Microsoft ADPCM
 * Supports operate all decoder through common API see [esp_audio_dec.h](include/encoder/esp_audio_dec.h)
 * Supports customized decoder through `esp_audio_dec_register` or overwrite default decoder
 * Supports register all supported decoder through `esp_audio_dec_register_default` and manager it by menuconfig
@@ -210,6 +230,21 @@ Details for the supported decoders are as follow:
 - Decoding bitrate (bps): 48000, 56000, 64000
 - Support packed mode decoding
 
+**G726**    
+- Decoding sample rates (Hz): 8000    
+- Decoding channel num: mono    
+- Decoding bits per sample: 16 bits    
+- Decoding bitrate (bps): 16000, 24000, 32000, 40000
+- Support packed mode decoding, which must match the encoder packing setting
+
+**Microsoft ADPCM**
+- Decoding sample rate: set by configuration
+- Decoding channel num: mono, dual
+- PCM bits per sample: 16 bits
+- Encoded bits per sample: 4 bits
+- Decode whole blocks, with a block size of up to 4096 bytes
+- A trailing fragment shorter than one block returns data lack, and the caller drops it at the end
+
 ## Simple Decoder   
 
 * Supports audio frame finding and decoding
@@ -231,6 +266,8 @@ Details for the supported audio containers are as follow:
 |       M4A      | Supports MP3, AAC, ALAC <br> Supports MDAT after MOOV only  |
 |       TS       | Supports MP3, AAC                                           |
 |       G711     | Supports G711A, G711U                                       |
+|       G726     | Supports raw G726 only                                      |
+|       MS ADPCM | Supports raw Microsoft ADPCM only                           |
 |       SBC      | Supports SBC and MSBC                                       |
 |       LC3      | Supports LC3                                                |
 |       OPUS     | Supports raw opus only                                      |

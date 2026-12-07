@@ -46,6 +46,11 @@ esp_err_t ae_test_wifi_fs_cleanup(const char *mount_point)
         ESP_LOGE(TAG, "wifi_fs_unmount failed: %s", esp_err_to_name(ret));
         return ret;
     }
+    ret = wifi_fs_disconnect_wifi();
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "wifi_fs_disconnect_wifi failed: %s", esp_err_to_name(ret));
+        return ret;
+    }
     return ESP_OK;
 }
 

@@ -32,10 +32,14 @@ extern "C" {
 
 /**
  * @brief  G711 Encoder configurations
+ *
+ * @note   G.711 codes one sample at a time, so a multi-channel input is the channels
+ *         interleaved sample by sample and needs no per-channel state. `channel` only
+ *         scales the frame sizes and the reported bitrate. Up to 8 channels are supported.
  */
 typedef struct {
     int sample_rate;      /*!< The sample rate of audio */
-    int channel;          /*!< The channel num of audio */
+    int channel;          /*!< The channel num of audio, 1 to 8 */
     int bits_per_sample;  /*!< Supported bits per sample: 16 bit */
     int frame_duration;   /*!< The frame duration of audio, unit: ms */
 } esp_g711_enc_config_t;

@@ -87,6 +87,9 @@ typedef struct {
  *               raw.buffer += raw.consumed;
  *               raw.len -= raw.consumed;
  *               if (ret == ESP_AUDIO_ERR_BUFF_NOT_ENOUGH) {
+ *                    if (out_frame.needed_size == 0) {
+ *                        break;
+ *                    }
  *                    uint8_t *new_frame_data = (uint8_t*) realloc(out_frame.buffer, out_frame.needed_size);
  *                    if (new_frame_data == NULL) {
  *                        break;
@@ -102,7 +105,8 @@ typedef struct {
 typedef struct {
     uint8_t *buffer;       /*!< Output buffer to hold decoded PCM data */
     uint32_t len;          /*!< Output buffer size */
-    uint32_t needed_size;  /*!< Set when output buffer size not enough (output) */
+    uint32_t needed_size;  /*!< Set when output buffer size not enough (output), it's mandatory
+                                and must be non zero whenever `ESP_AUDIO_ERR_BUFF_NOT_ENOUGH` is returned */
     uint32_t decoded_size; /*!< Decoded PCM data size (output) */
 } esp_audio_dec_out_frame_t;
 
@@ -147,7 +151,7 @@ esp_audio_err_t esp_audio_dec_check_audio_type(esp_audio_type_t type);
  * @brief  Open audio decoder
  *
  * @param[in]   config   Audio decoder configuration
- * @param[out]  decoder  Audio decoder handle
+ * @param[out]  decoder  Audio decoder handle, it's set to NULL when open fails
  *
  * @return
  *       - ESP_AUDIO_ERR_OK                 On success
@@ -172,6 +176,8 @@ esp_audio_err_t esp_audio_dec_open(esp_audio_dec_cfg_t *config, esp_audio_dec_ha
  *       - ESP_AUDIO_ERR_NOT_SUPPORT        Not supported by audio decoder (caller can stop following decode operations)
  *       - ESP_AUDIO_ERR_BUFF_NOT_ENOUGH    Output memory not enough for output frame
  *                                          Need re-allocated output memory according reported `needed_size` and retry
+ *                                          A decoder returning this must set `needed_size`, otherwise the failure is
+ *                                          reported as ESP_AUDIO_ERR_FAIL instead
  */
 esp_audio_err_t esp_audio_dec_process(esp_audio_dec_handle_t decoder, esp_audio_dec_in_raw_t *raw,
                                       esp_audio_dec_out_frame_t *frame);

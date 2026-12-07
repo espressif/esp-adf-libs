@@ -97,6 +97,8 @@ esp_ae_err_t esp_ae_ch_cvt_open(esp_ae_ch_cvt_cfg_t *cfg, esp_ae_ch_cvt_handle_t
  *
  * @note  The interleaved data is shown in the example:
  *        sample_num=10, channel=2, the data layout like [L1,R1,...L10,R10]
+ *        In-place conversion is not supported: `in_samples` and `out_samples` must not
+ *        share memory, and an overlapping pair is rejected with ESP_AE_ERR_INVALID_PARAMETER
  *
  * @param[in]   handle       The channel conversion handle
  * @param[in]   sample_num   Number of sampling points processed by channel conversion
@@ -117,13 +119,18 @@ esp_ae_err_t esp_ae_ch_cvt_process(esp_ae_ch_cvt_handle_t handle, uint32_t sampl
  *
  * @note  The deinterleaved data is shown in the example:
  *        sample_num=10, channel=2, the array layout like [L1,...,L10], [R1,...,R10]
+ *        In-place conversion is not supported: no output channel buffer may share memory with
+ *        any input channel buffer, since every output is a sum over all inputs. Overlapping
+ *        buffers are rejected with ESP_AE_ERR_INVALID_PARAMETER
  *
  * @param[in]   handle       The channel convert handle
  * @param[in]   sample_num   Number of sampling points processed by channel conversion
- * @param[in]   in_samples   Input sample buffer array. The size of every `in_samples buffer`
- *                           must be greater than or equal to `sample_num * src_channel * bit >> 3`
- * @param[out]  out_samples  Output samples buffer array. The size of every `out_samples buffer`
- *                           must be greater than or equal to `sample_num * dest_channel * bit >> 3`
+ * @param[in]   in_samples   Input sample buffer array. Every `in_samples buffer` holds one
+ *                           deinterleaved channel, so its size must be greater than or equal to
+ *                           `sample_num * bit >> 3`
+ * @param[out]  out_samples  Output samples buffer array. Every `out_samples buffer` holds one
+ *                           deinterleaved channel, so its size must be greater than or equal to
+ *                           `sample_num * bit >> 3`
  *
  * @return
  *       - ESP_AE_ERR_OK                 Operation succeeded

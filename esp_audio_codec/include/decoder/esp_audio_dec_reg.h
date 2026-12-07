@@ -48,6 +48,7 @@ typedef struct {
  *        It's better to get an identified customized type using this API.
  *
  * @return
+ *       - 0x20..0x40                      First customized type which is not registered yet
  */
 esp_audio_type_t esp_audio_dec_get_avail_type(void);
 
@@ -58,7 +59,7 @@ esp_audio_type_t esp_audio_dec_get_avail_type(void);
  *        Register library only keep pointer to it to save memory usage.
  *
  * @param[in]   dec_type  Decoder type
- * @param[out]  dec_ops   Pointer to audio decoder operation functions
+ * @param[in]   dec_ops   Pointer to audio decoder operation functions
  *
  * @return
  *       - ESP_AUDIO_ERR_OK                 On success

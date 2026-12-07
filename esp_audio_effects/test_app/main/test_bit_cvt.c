@@ -6,6 +6,8 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "unity.h"
@@ -380,4 +382,120 @@ TEST_CASE("Bit Convert interleave vs deinterleave consistency test", "AUDIO_EFFE
             }
         }
     }
+}
+
+static void bit_cvt_write_s24(uint8_t *p, int32_t value)
+{
+    uint32_t u = (uint32_t)value;
+    p[0] = (uint8_t)(u & 0xFF);
+    p[1] = (uint8_t)((u >> 8) & 0xFF);
+    p[2] = (uint8_t)((u >> 16) & 0xFF);
+}
+
+static void bit_cvt_fill_s24(uint8_t *buf, int sample_count)
+{
+    for (int i = 0; i < sample_count; i++) {
+        int32_t v = (int32_t)((i * 9973) % 1500000) - 750000;
+        bit_cvt_write_s24(buf + i * 3, v);
+    }
+}
+
+TEST_CASE("Bit Convert unaligned 24-bit buffer test", "AUDIO_EFFECT")
+{
+    const int samples = 32;
+    const int channels = 2;
+    const int count = samples * channels;
+    const int src_bytes = count * 3;
+    const uint8_t dst_bits[] = {ESP_AE_BIT16, ESP_AE_BIT24};
+    uint8_t *aligned = heap_caps_aligned_calloc(16, 1, src_bytes, MALLOC_CAP_8BIT);
+    uint8_t *unaligned_raw = heap_caps_aligned_calloc(16, 1, src_bytes + 16, MALLOC_CAP_8BIT);
+    TEST_ASSERT_NOT_NULL(aligned);
+    TEST_ASSERT_NOT_NULL(unaligned_raw);
+    uint8_t *unaligned = unaligned_raw + 1;
+    bit_cvt_fill_s24(aligned, count);
+    memcpy(unaligned, aligned, src_bytes);
+
+    for (int d = 0; d < 2; d++) {
+        esp_ae_bit_cvt_cfg_t cfg = {
+            .sample_rate = 16000,
+            .channel = channels,
+            .src_bits = ESP_AE_BIT24,
+            .dest_bits = dst_bits[d],
+        };
+        esp_ae_bit_cvt_handle_t ha = NULL;
+        esp_ae_bit_cvt_handle_t hu = NULL;
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_bit_cvt_open(&cfg, &ha));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_bit_cvt_open(&cfg, &hu));
+        int dst_bytes = count * (dst_bits[d] / 8);
+        uint8_t *out_a = calloc(1, dst_bytes);
+        uint8_t *out_u = calloc(1, dst_bytes);
+        TEST_ASSERT_NOT_NULL(out_a);
+        TEST_ASSERT_NOT_NULL(out_u);
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_bit_cvt_process(ha, samples, aligned, out_a));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_bit_cvt_process(hu, samples, unaligned, out_u));
+        TEST_ASSERT_EQUAL_MEMORY(out_a, out_u, dst_bytes);
+
+        uint8_t *ch_raw[2];
+        uint8_t *ch_raw_u[2];
+        uint8_t *in_a[2];
+        uint8_t *in_u[2];
+        uint8_t *outc_a[2];
+        uint8_t *outc_u[2];
+        int ch_src = samples * 3;
+        int ch_dst = samples * (dst_bits[d] / 8);
+        for (int ch = 0; ch < channels; ch++) {
+            ch_raw[ch] = heap_caps_aligned_calloc(16, 1, ch_src, MALLOC_CAP_8BIT);
+            ch_raw_u[ch] = heap_caps_aligned_calloc(16, 1, ch_src + 16, MALLOC_CAP_8BIT);
+            TEST_ASSERT_NOT_NULL(ch_raw[ch]);
+            TEST_ASSERT_NOT_NULL(ch_raw_u[ch]);
+            in_a[ch] = ch_raw[ch];
+            in_u[ch] = ch_raw_u[ch] + 1;
+            bit_cvt_fill_s24(in_a[ch], samples);
+            memcpy(in_u[ch], in_a[ch], ch_src);
+            outc_a[ch] = calloc(1, ch_dst);
+            outc_u[ch] = calloc(1, ch_dst);
+            TEST_ASSERT_NOT_NULL(outc_a[ch]);
+            TEST_ASSERT_NOT_NULL(outc_u[ch]);
+        }
+        esp_ae_bit_cvt_handle_t had = NULL;
+        esp_ae_bit_cvt_handle_t hud = NULL;
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_bit_cvt_open(&cfg, &had));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_bit_cvt_open(&cfg, &hud));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK,
+                          esp_ae_bit_cvt_deintlv_process(had, samples, (esp_ae_sample_t *)in_a, (esp_ae_sample_t *)outc_a));
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK,
+                          esp_ae_bit_cvt_deintlv_process(hud, samples, (esp_ae_sample_t *)in_u, (esp_ae_sample_t *)outc_u));
+        for (int ch = 0; ch < channels; ch++) {
+            TEST_ASSERT_EQUAL_MEMORY(outc_a[ch], outc_u[ch], ch_dst);
+            free(outc_a[ch]);
+            free(outc_u[ch]);
+            free(ch_raw[ch]);
+            free(ch_raw_u[ch]);
+        }
+        esp_ae_bit_cvt_close(had);
+        esp_ae_bit_cvt_close(hud);
+        free(out_a);
+        free(out_u);
+        esp_ae_bit_cvt_close(ha);
+        esp_ae_bit_cvt_close(hu);
+    }
+    free(aligned);
+    free(unaligned_raw);
+}
+
+TEST_CASE("Bit Convert full-scale negative s32 to s16", "AUDIO_EFFECT")
+{
+    int32_t in = INT32_MIN;
+    int16_t out = 1;
+    esp_ae_bit_cvt_cfg_t cfg = {
+        .sample_rate = 8000,
+        .channel = 1,
+        .src_bits = ESP_AE_BIT32,
+        .dest_bits = ESP_AE_BIT16,
+    };
+    esp_ae_bit_cvt_handle_t handle = NULL;
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_bit_cvt_open(&cfg, &handle));
+    TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_bit_cvt_process(handle, 1, &in, &out));
+    TEST_ASSERT_EQUAL_INT16(INT16_MIN, out);
+    esp_ae_bit_cvt_close(handle);
 }

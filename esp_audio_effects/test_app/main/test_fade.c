@@ -6,6 +6,8 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "unity.h"
@@ -593,5 +595,58 @@ TEST_CASE("Fade interleave vs deinterleave consistency test", "AUDIO_EFFECT")
                 test_fade_consistency(sample_rate[sr_idx], bits_per_sample[bit_idx], channel[ch_idx]);
             }
         }
+    }
+}
+
+static void fade_fill_neg_full(uint8_t *buf, int sample_count, int bits)
+{
+    for (int i = 0; i < sample_count; i++) {
+        if (bits == 16) {
+            ((int16_t *)buf)[i] = INT16_MIN;
+        } else if (bits == 32) {
+            ((int32_t *)buf)[i] = INT32_MIN;
+        } else {
+            buf[i * 3] = 0x00;
+            buf[i * 3 + 1] = 0x00;
+            buf[i * 3 + 2] = 0x80;
+        }
+    }
+}
+
+TEST_CASE("Fade full-scale negative does not flip sign", "AUDIO_EFFECT")
+{
+    const int bits_list[] = {16, 24, 32};
+    const int samples = 160;
+    for (int b = 0; b < 3; b++) {
+        int bits = bits_list[b];
+        int bytes = samples * (bits / 8);
+        esp_ae_fade_cfg_t cfg = {
+            .mode = ESP_AE_FADE_MODE_FADE_IN,
+            .curve = ESP_AE_FADE_CURVE_LINE,
+            .transit_time = 10,
+            .sample_rate = 8000,
+            .channel = 1,
+            .bits_per_sample = bits,
+        };
+        esp_ae_fade_handle_t handle = NULL;
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_fade_open(&cfg, &handle));
+        uint8_t *in = calloc(1, bytes);
+        uint8_t *out = calloc(1, bytes);
+        TEST_ASSERT_NOT_NULL(in);
+        TEST_ASSERT_NOT_NULL(out);
+        fade_fill_neg_full(in, samples, bits);
+        TEST_ASSERT_EQUAL(ESP_AE_ERR_OK, esp_ae_fade_process(handle, samples, in, out));
+        int32_t full = (bits == 16) ? INT16_MIN : (bits == 24) ? -8388608 : INT32_MIN;
+        for (int i = 0; i < samples; i++) {
+            int32_t v = ae_test_read_sample(out + i * (bits / 8), bits);
+            TEST_ASSERT_TRUE(v <= 0);
+        }
+        for (int i = samples - 16; i < samples; i++) {
+            int32_t v = ae_test_read_sample(out + i * (bits / 8), bits);
+            TEST_ASSERT_TRUE(v <= full / 2);
+        }
+        free(in);
+        free(out);
+        esp_ae_fade_close(handle);
     }
 }
