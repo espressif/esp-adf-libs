@@ -31,13 +31,12 @@ extern "C" {
 #endif  /* __cplusplus */
 
 /**
- * @brief  The image scaling module adjusts the image resolution by bilinear spline algorithm and down-sampleing algorithm. The
- *         bilinear spline algorithm is only applied in downscaling, and the down-sampleing algorithm is applied in downscaling
- *         and upscaling. The bilinear spline filter will process the image more smoothly than down-sampleing, but the computation
- *         speed is slower, down-sampleing algorithm is faster. The scaling of this module supports integer and fractional scaling.
+ * @brief  The image scaling module adjusts the image resolution by bilinear interpolation and down-sampling. Bilinear
+ *         interpolation supports both scaling up and scaling down. Down-sampling supports scaling down only. Bilinear
+ *         output is smoother and slower. Down-sampling is faster. Both integer and fractional scale factors are supported.
  *         The scaling process will have a certain impact on image quality, such as: if the magnification is too large, the output
  *         image will have a sawtooth effect, and the scaling of non-original images will cause the stretching and compression of
- *         the output image
+ *         the output image. YUYV and UYVY require an even input width and an even output width.
  *
  *         1. Please note that the functions in this module are not thread-safe. Users must implement external locking mechanisms
  *         when using them in multi-threaded environments to maintain data consistency
