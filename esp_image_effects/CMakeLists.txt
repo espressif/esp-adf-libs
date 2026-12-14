@@ -17,5 +17,5 @@ add_prebuilt_library(esp_image_effects_prebuilt
     "${CMAKE_CURRENT_SOURCE_DIR}/lib/${IMAGE_EFFECTS_LIB_TARGET}/libesp_image_effects.a"
 )
 
-target_link_libraries(${COMPONENT_LIB}  INTERFACE "-L ${CMAKE_CURRENT_SOURCE_DIR}/lib/${IMAGE_EFFECTS_LIB_TARGET}")
+target_link_directories(${COMPONENT_LIB}  INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/lib/${IMAGE_EFFECTS_LIB_TARGET}")
 target_link_libraries(${COMPONENT_LIB}  INTERFACE esp_image_effects_prebuilt)
