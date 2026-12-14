@@ -42,5 +42,5 @@ add_prebuilt_library(esp_sdec "${CMAKE_CURRENT_SOURCE_DIR}/lib/${AUDIO_CODEC_LIB
                      PRIV_REQUIRES ${BASE_DIR})
 set(TARGET_LIB_NAME esp_sdec esp_acodec)
 
-target_link_libraries(${COMPONENT_LIB}  PRIVATE "-L ${CMAKE_CURRENT_SOURCE_DIR}/lib/${AUDIO_CODEC_LIB_TARGET}")
+target_link_directories(${COMPONENT_LIB}  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/lib/${AUDIO_CODEC_LIB_TARGET}")
 target_link_libraries(${COMPONENT_LIB}  PRIVATE ${TARGET_LIB_NAME})

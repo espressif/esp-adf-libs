@@ -17,6 +17,6 @@ add_prebuilt_library(esp_extractor "${CMAKE_CURRENT_SOURCE_DIR}/lib/${CONFIG_IDF
                      PRIV_REQUIRES ${BASE_DIR})
 set(TARGET_LIB_NAME esp_extractor)
 
-target_link_libraries(${COMPONENT_LIB}  PRIVATE "-L ${CMAKE_CURRENT_SOURCE_DIR}/lib/${CONFIG_IDF_TARGET}")
+target_link_directories(${COMPONENT_LIB}  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/lib/${CONFIG_IDF_TARGET}")
 target_link_libraries(${COMPONENT_LIB}  PRIVATE ${TARGET_LIB_NAME})
 
